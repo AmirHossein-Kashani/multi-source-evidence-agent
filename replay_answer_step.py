@@ -6,7 +6,7 @@
         [--abstracts DIR ...] [--k 10] [--fetch]
         [--judged <outcome_match.json>]      # AMG_OUTCOME_MATCH=model (judge_outcome_match.py)
         [--judged trace]                     # the judgements that the run itself stored
-        [--after YYYY-MM-DD] [--main]        # the date and main-finding conditions (section 13)
+        [--after YYYY-MM-DD] [--main] [--lead N]   # the date, main-finding and leading-finding conditions (section 13)
 
 No search, no reading and no model call here: for every stored result the candidate list is made
 again from its `gene_ledger` and `paper_digests` with candidate_rule.rank_candidates, the rule
@@ -88,6 +88,8 @@ def main():
                     help="file of judge_outcome_match.py: the outcome match of the model in place of the words")
     ap.add_argument("--after", default="", help="date condition: an on-question publication later than this day")
     ap.add_argument("--main", action="store_true", help="main-finding condition")
+    ap.add_argument("--lead", type=int, default=0,
+                    help="leading-finding condition: main finding or one of the first N genes of a reading record")
     ap.add_argument("--dates", default=os.path.join(HERE, "dataset", "pmid_dates.json"),
                     help="pmid -> dates (pmid_dates.py), used where a reading record holds no first_date")
     args = ap.parse_args()
@@ -156,7 +158,7 @@ def main():
             top, trace = candidate_rule.rank_candidates(r.get("gene_ledger", []), r.get("paper_digests", []),
                                                         words, abstracts, k=args.k, judged=judged,
                                                         after=args.after, date_of=date_of,
-                                                        require_main=args.main)
+                                                        require_main=args.main, lead=args.lead)
             if judged is not None and args.judged == "trace":
                 trace["judged"] = judged
             old = list(r.get("candidate_genes") or [])
@@ -189,7 +191,8 @@ def main():
                 f"AMG_CANDIDATE_RULE=question\n"
                 f"AMG_OUTCOME_MATCH={'model' if args.judged else 'words'}\n"
                 + (f"AMG_CANDIDATE_AFTER={args.after}\n" if args.after else "")
-                + ("AMG_CANDIDATE_MAIN=1\n" if args.main else "") + f"# k={args.k}\n"
+                + ("AMG_CANDIDATE_MAIN=1\n" if args.main else "")
+                + (f"AMG_CANDIDATE_LEAD={args.lead}\n" if args.lead else "") + f"# k={args.k}\n"
                 + (f"# judged={os.path.abspath(args.judged)}\n" if args.judged else ""))
         if os.path.exists(src_env):
             f.write("# --- settings of the source run ---\n" + open(src_env, encoding="utf-8").read())

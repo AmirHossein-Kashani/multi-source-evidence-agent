@@ -81,6 +81,17 @@ assert cr.rank_candidates(ledger, dig_d, w, lambda p: abstracts.get(p, ""), afte
 assert cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), after="2019-12-31")[0] == []   # no date = not later
 top_n, trace_n = cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), require_main=True)
 assert top_n == ["EYA1", "CYP4F11"] and trace_n["not_main"] == 1 and trace["not_main"] == 0, (top_n, trace_n)
+# leading-finding condition: a main finding, or one of the first N genes of an on-question reading record
+dig_l = [dict(d, genes_supported=["EYA1", "KLF9", "ZNF1", "TTC7"]) if d["pmid"] == "2" else d for d in digests]
+led_l = ledger + [E("TTC7", ["PMID:2#p9"], conf=0.278), E("KLF9", ["PMID:2#p9"], conf=0.278)]   # ledger order: TTC7 first
+ab = lambda p: abstracts.get(p, "")
+assert cr.rank_candidates(led_l, dig_l, w, ab)[0] == ["EYA1", "CYP4F11", "ZNF1", "TTC7", "KLF9"]     # off: ledger order
+top_l, trace_l = cr.rank_candidates(led_l, dig_l, w, ab, lead=3)
+assert top_l == ["EYA1", "CYP4F11", "KLF9", "ZNF1"] and trace_l["not_lead"] == 1 and trace_l["lead"] == 3, (top_l, trace_l)
+assert [r["position"] for r in trace_l["listed"]] == [0, cr.NO_POSITION, 1, 2]      # CYP4F11: main finding, not in the record's list
+assert cr.rank_candidates(led_l, dig_l, w, ab, lead=1)[0] == ["EYA1", "CYP4F11"]
+assert cr.rank_candidates(led_l, dig_l, w, ab, lead=9)[0] == ["EYA1", "CYP4F11", "KLF9", "ZNF1", "TTC7"]   # ties in reading order
+assert "position" not in trace["listed"][0] and trace["not_lead"] == 0 and trace["lead"] == 0
 pubs_a = cr.candidate_publications(ledger, digests, lambda p: abstracts.get(p, ""))
 assert pubs_a[1]["abstract"] == "We found EYA1 (rs1) and CYP4F11." and "abstract" not in pubs[0]
 prompt_a = cr.judge_prompt(Q, pubs_a[:2])
@@ -150,7 +161,16 @@ for p_, d_ in dates.items():
     s6.pubmed._article_cache.setdefault(p_, {})["first_date"] = d_
 out6 = s6._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})
 assert out6["candidate_genes"] == ["EYA1"] and "after the date of the curated tables" in out6["answer"], out6["candidate_genes"]
-for k_ in ("AMG_OUTCOME_MATCH", "AMG_CANDIDATE_AFTER", "AMG_CANDIDATE_MAIN"):
+for k_ in ("AMG_CANDIDATE_AFTER", "AMG_CANDIDATE_MAIN"):
+    os.environ.pop(k_)
+# AMG_CANDIDATE_LEAD: ZNF1 is not a main finding and the reading record does not list it first
+os.environ["AMG_CANDIDATE_LEAD"] = "2"
+s6b = system("question"); s6b.llm = FakeLLM('{"1": "no", "2": "yes", "3": "yes", "4": "no"}')
+s6b.paper_digests = [dict(d_, genes_supported=["EYA1", "CYP4F11", "ZNF1"]) if d_["pmid"] == "2" else d_ for d_ in digests]
+out6b = s6b._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})
+assert s6b.candidate_lead == 2 and out6b["candidate_genes"] == ["EYA1", "CYP4F11"], out6b["candidate_genes"]
+assert out6b["candidate_trace"]["not_lead"] == 1
+for k_ in ("AMG_OUTCOME_MATCH", "AMG_CANDIDATE_LEAD"):
     os.environ.pop(k_)
 print("3. switch in the pipeline OK")
 
@@ -175,6 +195,7 @@ for k_ in ("AMG_DISCOVERY_LANE", "AMG_DISCOVERY_N", "AMG_PUBMED_AFTER"):
     os.environ.pop(k_)
 s8 = system("")
 assert s8.discovery_lane == "" and s8.candidate_after == "" and not s8.candidate_main        # defaults: off
+assert s8.candidate_lead == 0
 import xml.etree.ElementTree as ET
 art = ET.fromstring("<PubmedArticle><MedlineCitation><Article><Journal><JournalIssue><PubDate><Year>2023</Year><Month>Feb</Month></PubDate></JournalIssue></Journal><ArticleDate><Year>2022</Year><Month>11</Month><Day>30</Day></ArticleDate></Article></MedlineCitation><PubmedData><History><PubMedPubDate PubStatus='entrez'><Year>2022</Year><Month>12</Month><Day>2</Day></PubMedPubDate></History></PubmedData></PubmedArticle>")
 assert amg.PubMedSearcher._first_public_date(art) == "2022-11-30"

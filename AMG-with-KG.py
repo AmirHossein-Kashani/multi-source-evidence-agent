@@ -908,6 +908,9 @@ class AMG_RAG_System:
         #                                 of the tables).
         #   AMG_CANDIDATE_MAIN=1          the list keeps a gene only when it is a main finding
         #                                 (named in title or abstract) of such a publication.
+        #   AMG_CANDIDATE_LEAD=N          the list keeps a gene only when it is a main finding
+        #                                 or one of the first N genes that the reading step
+        #                                 recorded for such a publication (0 = off).
         #   AMG_DISCOVERY_LANE=A|AB       a search that is not anchored on a gene of the tables:
         #                                 A = drug + outcome + genetics words; B = drug +
         #                                 genetics words + safety words, of which only the
@@ -917,6 +920,7 @@ class AMG_RAG_System:
         #                                 before every other publication.
         self.candidate_after = os.environ.get("AMG_CANDIDATE_AFTER", "").strip()
         self.candidate_main = os.environ.get("AMG_CANDIDATE_MAIN", "0") == "1"
+        self.candidate_lead = int(os.environ.get("AMG_CANDIDATE_LEAD", "0") or 0)
         self.discovery_lane = os.environ.get("AMG_DISCOVERY_LANE", "").strip().upper()
         self.discovery_n = int(os.environ.get("AMG_DISCOVERY_N", "30"))
         self.discovery_stats: dict = {}
@@ -3677,7 +3681,7 @@ class AMG_RAG_System:
         top, trace = candidate_rule.rank_candidates(
             self.gene_ledger, self.paper_digests, q_words, abstract_of, k=self.ledger_candidates,
             judged=judged, after=self.candidate_after, date_of=date_of,
-            require_main=self.candidate_main)
+            require_main=self.candidate_main, lead=self.candidate_lead)
         if judged is not None:
             trace["judged"] = judged          # pmid -> the model's judgement, for a replay
         return top, trace

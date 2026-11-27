@@ -27,6 +27,11 @@ Refinements of 2026-11-27 (docs/HOLDOUT_PLAN.md section 13), all off by default:
   after          keep a gene only when one of its on-question publications became public after
                  a date (the date of the tables: what the literature added since then)
   require_main   keep a gene only when it is a main finding of an on-question publication
+  lead=N         keep a gene only when it is a main finding or one of the first N genes that the
+                 reading step recorded for an on-question publication (`genes_supported` is in
+                 reading order: abstract first, then the text and the tables, so the first
+                 genes are the leading results of the study); ties at the cut then fall in
+                 this order and no longer in ledger order (section 13.6)
   judge with abstract (AMG_OUTCOME_MATCH=model2)   the model sees the abstract too and judges
                  five publications per call; the first judge saw the recorded endpoint and the
                  title, and called "hemodynamic instability" another outcome than bradycardia
@@ -96,6 +101,9 @@ def source_pmid(ref: str) -> str:
     return ref.split("#")[0].split("/")[0].replace("PMID:", "").strip()
 
 
+NO_POSITION = 99      # a gene that the reading record does not hold in `genes_supported`
+
+
 def _supporting_pmids(entry: dict) -> Set[str]:
     refs = entry.get("supporting_refs")
     if refs is None:                                   # result files written before 2026-11-21
@@ -108,7 +116,7 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
                     min_confidence: float = MIN_CONFIDENCE,
                     judged: Optional[Dict[str, bool]] = None,
                     after: str = "", date_of: Optional[Callable[[str], str]] = None,
-                    require_main: bool = False) -> Tuple[List[str], dict]:
+                    require_main: bool = False, lead: int = 0) -> Tuple[List[str], dict]:
     """The candidate list of the answer and a trace of how it was made.
 
     gene_ledger     the ledger of the question (evidence_ledger.build_ledger), most confident first
@@ -125,8 +133,11 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
                     `first_date` is used when date_of gives nothing
     require_main    a gene stays only when an on-question publication names it in its title
                     or abstract
+    lead            N > 0: a gene stays only when it is a main finding or one of the first N
+                    genes in `genes_supported` of an on-question reading record; equal rows are
+                    then ordered by this position (0 = the first gene of a record)
     Returns (genes, trace); trace = {"listed": [...], "off_question": n, "very_low": n,
-    "not_after": n, "not_main": n, "candidates": n, "question_words": [...]}."""
+    "not_after": n, "not_main": n, "not_lead": n, "candidates": n, "question_words": [...]}."""
     after = str(after or "").replace("/", "-")
     digest = {str(d.get("pmid", "")): d for d in paper_digests or []}
     groups: Dict[str, List[dict]] = {}
@@ -148,7 +159,12 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
         d = (date_of(pmid) if date_of else "") or (digest.get(pmid) or {}).get("first_date") or ""
         return bool(d) and str(d).replace("/", "-") > after
 
-    rows, off, low, old, side = [], 0, 0, 0, 0
+    def position(pmid: str, gene: str) -> int:
+        sup = [str(x).upper() for x in (digest.get(pmid) or {}).get("genes_supported") or []]
+        return sup.index(gene) if gene in sup else NO_POSITION
+
+    lead = max(int(lead or 0), 0)
+    rows, off, low, old, side, tail = [], 0, 0, 0, 0, 0
     for rank, g in enumerate(cands):
         es = groups[g]
         pmids = set().union(*(_supporting_pmids(e) for e in es))
@@ -168,17 +184,22 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
         if require_main and not main:
             side += 1
             continue
+        pos = min(position(p, g) for p in rel) if lead else 0
+        if lead and not main and pos >= lead:
+            tail += 1
+            continue
         rows.append({"gene": g, "main_finding": len(main), "on_question": len(rel),
-                     "confidence": conf, "publications": rel, "rank": rank})
-    rows.sort(key=lambda r: (-r["main_finding"], -r["on_question"], -r["confidence"], r["rank"]))
+                     "confidence": conf, "publications": rel, "rank": rank, "position": pos})
+    rows.sort(key=lambda r: (-r["main_finding"], -r["on_question"], -r["confidence"], r["position"], r["rank"]))
     listed = rows[:max(k, 0)]
     trace = {"candidates": len(cands), "off_question": off, "very_low": low,
-             "not_after": old, "not_main": side, "after": after, "require_main": bool(require_main),
+             "not_after": old, "not_main": side, "not_lead": tail, "after": after,
+             "require_main": bool(require_main), "lead": lead,
              "beyond_k": max(len(rows) - len(listed), 0),
              "question_words": sorted(q_words),
              "outcome_match": "model" if judged is not None else "words",
-             "listed": [{x: r[x] for x in ("gene", "main_finding", "on_question", "confidence", "publications")}
-                        for r in listed]}
+             "listed": [{x: r[x] for x in ("gene", "main_finding", "on_question", "confidence", "publications")
+                         + (("position",) if lead else ())} for r in listed]}
     return [r["gene"] for r in listed], trace
 
 

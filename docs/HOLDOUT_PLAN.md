@@ -1367,14 +1367,17 @@ need a filter before they are read.
 | `AMG_OUTCOME_MATCH=model2` | The outcome judge sees title, recorded endpoint and abstract (1,500 characters), five publications per call, with a wording that does not assume an adverse reaction. The judgements are stored in `candidate_trace.judged`, so a replay needs no model. |
 | `AMG_CANDIDATE_AFTER=<last day of the tables>` | Date condition of the candidate list: a gene stays only when one of its on-question publications became public after that day. |
 | `AMG_CANDIDATE_MAIN=1` | Main-finding condition: a gene stays only when the title or the abstract of an on-question publication names it. |
+| `AMG_CANDIDATE_LEAD=N` | Leading-finding condition, added after the run on slice 2019 (13.6): a gene stays only when it is a main finding or one of the first N genes of an on-question reading record; equal candidates are ordered by that position. |
 | (no switch) | Every article record and every reading record holds `first_date`, the earliest of the PubMed entry date, the electronic publication date and the issue date (the rule of `pmid_dates.py`). |
 
 Run condition `disc` of `BENCH_STAGE=holdout2`: a single pass (no rounds, no path proposals,
 no budget file), reading limit `H2_READ` = 36 publications per question (lane first, then the
 gene-anchored search of the earlier runs), second reader, list rule of 12.2 with `model2`,
-K = 10; `H2_RULE_AFTER=1` and `H2_RULE_MAIN=1` add the two conditions. `replay_answer_step.py`
-has `--judged trace`, `--after` and `--main`, so the conditions are compared on one run by
-replay. `H2_SET=custom` with `H2_DIR` and `H2_CUT` runs any slice.
+K = 10; `H2_RULE_AFTER=1`, `H2_RULE_MAIN=1` and `H2_RULE_LEAD=N` add the conditions.
+`replay_answer_step.py` has `--judged trace`, `--after`, `--main` and `--lead`, so the
+conditions are compared on one run by replay (`score_disc.bash` does this and scores).
+`H2_SET=custom` with `H2_DIR` and `H2_CUT` runs any slice. `extbase/make_date_questions.py`
+writes the questions with the date of the tables for PaperQA2 (13.5).
 
 The date condition uses the date of the tables. The system has this date (it is the setting
 `AMG_PUBMED_AFTER` of every run since section 9), and the task is what the literature added
@@ -1451,7 +1454,103 @@ gold items of the three questions were found by lane A only, read, and listed (p
 1 and 1 of lists of 8, 2 and 10 genes). The stored runs of section 11 list 1 (`single`) and 0 (`iter`) of
 these three items with the first rule, and 1 and 1 with the rule of 12.6.
 
-**Runs on the two development slices** (to be filled).
+**Run on slice 2019** (job 28818418, 2026-11-27 03:49 to 05:28, one full H100, three runner
+processes, 22 questions, no failed call; `results/holdout/v6_dev/`, `scores.md`, `funnel.md`,
+`equal_list.md`; lane `AB`, 36 publications, no list condition in the run itself). Per
+question: 39.1 publications retrieved, 31.5 read, lane A 15.8 hits, lane B 27.5 further hits
+of which the judge kept 1.6.
+
+Where the 45 items go (`eval_discovery.py`):
+
+| step | items |
+|---|---|
+| gold publication retrieved | 27 (lane A 26, lane B 0; 15 by the lane only) |
+| gold publication read | 26 |
+| gene in the ledger | 27 |
+| gene a candidate | 22 |
+| a supporting publication judged on the outcome | 22 |
+| gene in the list | 19 |
+
+The 26 items that the list does not hold: 17 are lost in the search (11 of them are the one
+publication of ethanol and alcohol abuse), 3 in the reading step, 3 because the reading step
+recorded "not associated" for them (sorafenib and diarrhea), and 3 at the cut to K = 10 (two
+questions with more than 20 candidates of equal confidence, cut in ledger order). Lane B gave
+no gold publication on this slice, and no gene of the list with the leading-finding condition
+(below) rests on a lane-B publication alone.
+
+Scores (45 items; "genes" = named genes beyond the old tables; `iter` and `single` are the
+stored runs of section 11 on the same questions):
+
+| system | items named | genes | confirmed |
+|---|---|---|---|
+| `disc`, list of 12.6 with the new judge | 19 | 98 | 57 (58%) |
+| `disc` + date condition (replay) | 20 | 98 | 58 (59%) |
+| `disc` + main-finding condition (replay) | 14 | 67 | 47 (70%) |
+| `disc` + leading-finding condition, N = 3 (replay; below) | 19 | 77 | 55 (71%) |
+| `disc` + date + leading-finding (replay) | 19 | 76 | 55 (72%) |
+| `iter`, first rule (section 11) | 16 | 127 | 33 (26%) |
+| `iter`, rule of 12.6 | 17 | 81 | 35 (43%) |
+| `single`, first rule | 9 | 124 | 21 (17%) |
+| `single`, rule of 12.6 | 9 | 76 | 19 (25%) |
+| PaperQA2 on the publications that `disc` read (`eq`) | 10 | 40 | 30 (75%) |
+| PaperQA2 on the publications that `disc` retrieved (`ret`) | 10 | 29 | 18 (62%) |
+
+**Leading-finding condition (added 2026-11-27 after the run on slice 2019; `AMG_CANDIDATE_LEAD`,
+`replay_answer_step.py --lead`, `H2_RULE_LEAD`).** The main-finding condition removes five
+correct genes on this run: genes that a study reports in its results and not in its abstract. The reading record holds the supported genes in reading order (abstract, then
+the text and the tables), so the first genes of a record are the leading results of a study.
+The condition keeps a candidate when it is a main finding or one of the first N genes of an
+on-question reading record, and it orders equal candidates by that position, no longer by
+ledger order. Listed genes beyond the old tables by class (K = 10, no model call; `disc` =
+this run, the other two = the four stored runs of section 11 on slices 2019 and 2022):
+
+| class of a listed gene | `disc`: genes, confirmed, gold | stored `iter` runs | stored `single` runs |
+|---|---|---|---|
+| main finding (title or abstract) | 52, 73%, 14 | 90, 58%, 30 | 84, 54%, 28 |
+| not main, one of the first 3 genes of a record | 12, 83%, 5 | 18, 56%, 5 | 17, 29%, 3 |
+| not main, later in the record | 21, 14%, 1 | 36, 3%, 0 | 32, 3%, 0 |
+
+N was chosen on these runs (gold items in the list / listed genes beyond the old tables /
+confirmed share; slice 2019 `disc`, then the stored `iter` and `single` runs of slice 2019,
+then those of slice 2022):
+
+| list | 2019 `disc` | 2019 `iter` | 2019 `single` | 2022 `iter` | 2022 `single` |
+|---|---|---|---|---|---|
+| list of 12.6 (ties in ledger order) | 19 / 85 / 59% | 17 / 72 / 44% | 9 / 59 / 27% | 17 / 72 / 42% | 22 / 74 / 47% |
+| no condition, ties in reading order | 20 / 85 / 60% | 18 / 72 / 46% | 9 / 59 / 27% | 17 / 72 / 42% | 22 / 74 / 47% |
+| N = 1 | 14 / 53 / 74% | 13 / 40 / 60% | 7 / 34 / 32% | 17 / 54 / 56% | 22 / 53 / 66% |
+| N = 2 | 16 / 57 / 74% | 15 / 43 / 63% | 8 / 36 / 36% | 17 / 56 / 54% | 22 / 57 / 61% |
+| N = 3 | 19 / 64 / 75% | 18 / 50 / 64% | 9 / 40 / 38% | 17 / 58 / 52% | 22 / 63 / 56% |
+| N = 5 | 19 / 70 / 71% | 18 / 57 / 58% | 9 / 48 / 33% | 17 / 62 / 48% | 22 / 67 / 52% |
+| N = 8 | 19 / 77 / 65% | 18 / 65 / 51% | 9 / 56 / 29% | 17 / 68 / 44% | 22 / 71 / 49% |
+| main finding only | 14 / 52 / 73% | 13 / 39 / 59% | 7 / 34 / 32% | 17 / 51 / 57% | 21 / 50 / 68% |
+
+N = 3 is the smallest N at which no run lists fewer correct genes than the list of 12.6 does;
+against the same list with ties in reading order it loses one item on the `disc` run. (These
+counts are of the list alone; the score table above counts every gene of the answer.)
+
+Paired differences on slice 2019, `disc` with the leading-finding condition minus the other
+system (cluster bootstrap over the 22 questions, B = 5,000):
+
+| against | items named | confirmed share |
+|---|---|---|
+| `iter`, first rule | +0.07 [-0.03, +0.21] | +0.45 [+0.31, +0.61] |
+| `iter`, rule of 12.6 | +0.04 [-0.04, +0.16] | +0.28 [-0.00, +0.50] |
+| PaperQA2 `eq` | +0.20 [+0.05, +0.40] | -0.04 [-0.24, +0.20] |
+| PaperQA2 `ret` | +0.20 [+0.06, +0.39] | +0.09 [-0.20, +0.28] |
+
+Equal list length against PaperQA2 (the first m genes of our list, m = the number of new genes
+of PaperQA2 for the question): 31 genes with 87% confirmed and 9 gold items against 40 genes
+with 75% and 10 gold items (`eq`; differences +0.12 [-0.10, +0.41] and -0.02 [-0.12, +0.05]);
+22 genes with 86% and 10 gold items against 29 genes with 62% and 10 (`ret`; +0.24 [-0.07,
++0.47] and +0.00 [-0.07, +0.06]).
+
+On slice 2019 the rules of 13.5 would read: ahead of PaperQA2 on items named, not separated on
+the confirmed share, level at equal list length. This is a development result. The lane's
+query, the judge and the leading-finding condition were all made with these questions in view,
+so it says that the parts work together and nothing about new questions.
+
+**Run on slice 2022** (to be filled).
 
 ### 13.7 Frozen configuration for slice 2016 (to be filled before the first job on it)
 

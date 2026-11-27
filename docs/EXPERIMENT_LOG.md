@@ -32,7 +32,7 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
 | 6 | 11-22 to 11-24 | Does the second reading step improve the final answer? | No (19 and 20 against 28 and 17 of 68). The gain reaches the ledger and not the answer. |
 | 7 | 11-26 | Repair of the step from the ledger to the answer: a list matched to the question | Same correct genes with half the genes; confirmed share 43% to 44% against 20% to 26%; level with PaperQA2, not ahead. |
 | 8 | 11-27 | Where are the items lost now? | In the search: the gold publication is found for 33% to 47% of the items. |
-| 9 | 11-27 | A search lane for new genes, a judge with the abstract, date and main-finding conditions | Built; development runs in the queue. |
+| 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Slice 2019 (development): 19 of 45 items with 71% confirmed, against 16 to 17 with 26% to 43% (earlier system) and 10 with 62% to 75% (PaperQA2 on the same publications). Slice 2022 running. |
 | 10 | planned | Unseen test on slice 2016 with rules written before the run | Not started. |
 
 ## Step 1. First design (2026-11-17)
@@ -175,7 +175,30 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
   reading calls per question, about 16 minutes per question with three in parallel. The three
   gold items of the three questions were found by lane A only and are in the list (stored
   runs: 0 and 1 of the three). Three questions prove nothing; the job checked code and cost.
-- **Result of the development runs:** (to be filled; plan 13.6.)
+- **Run on slice 2019 (job 28818418, 1 h 38, 22 questions, no failed call; `v6_dev/`):**
+  - The gold publication is retrieved for 27 of 45 items (stored runs: 15 and 21), 26 of them
+    by lane A and 15 by the lane only. Lane B gave none on this slice.
+  - `disc` names 19 of 45 items with 98 genes beyond the old tables, 58% confirmed. Stored
+    runs on the same questions: `iter` 16 (first rule; 127 genes, 26%) and 17 (rule of step 7;
+    81 genes, 43%); `single` 9.
+  - Losses that remain: 17 items in the search (11 are one publication), 3 in the reading
+    step, 3 that the reading step recorded as "not associated", 3 at the cut to K = 10.
+- **Leading-finding condition (new, after this run; `AMG_CANDIDATE_LEAD=N`, `--lead N`):** the
+  main-finding condition removed five correct genes (14 of 45). The reading record holds the
+  genes in reading order, so the list now keeps a gene when it is a main finding or one of
+  the first N genes of an on-question record. Over five development runs, listed genes that
+  are neither have a confirmed share of 3% to 14% and hold 1 correct gene of 89. N = 3 keeps
+  the 19 items and gives 77 genes with 71% confirmed (replay, no model call).
+- **PaperQA2 on the publications of this run (job 28841758, 23 minutes):** 10 of 45 items on
+  both corpora, 40 genes with 75% confirmed (`eq`) and 29 genes with 62% (`ret`). `disc` with
+  the leading-finding condition minus PaperQA2: items +0.20 [+0.05, +0.40] and +0.20 [+0.06,
+  +0.39]; confirmed share -0.04 [-0.24, +0.20] and +0.09 [-0.20, +0.28]; level at equal list
+  length. This is a development result: the lane, the judge and the condition were made with
+  these questions in view.
+- **Tools added:** `score_disc.bash` (replays of the list conditions, scores, funnel, equal
+  list length against PaperQA2), `eval_discovery.py`, `extbase/make_date_questions.py`.
+- **Run on slice 2022:** job 28818420 started 05:46 after its limit was lowered to 1 h 45
+  (follow-up 28818421). (Result to be filled; plan 13.6.)
 
 ## Step 10. Unseen test on slice 2016 (planned)
 

@@ -329,13 +329,15 @@ case "$STAGE" in
                      # search, H2_READ publications per question in all (default 36). The
                      # answer lists the candidates matched to the question, judged with the
                      # abstract; H2_RULE_AFTER=1 adds the date condition, H2_RULE_MAIN=1 the
-                     # main-finding condition. H2_LANE=A|AB, H2_LANE_N results per lane query.
+                     # main-finding condition, H2_RULE_LEAD=N the leading-finding condition.
+                     # H2_LANE=A|AB, H2_LANE_N results per lane query.
                      ( phase13_env; common
                        export AMG_DIGEST_MAX_PAPERS="${H2_READ:-36}"
                        export AMG_DISCOVERY_LANE="${H2_LANE:-AB}" AMG_DISCOVERY_N="${H2_LANE_N:-30}"
                        export AMG_CANDIDATE_RULE=question AMG_OUTCOME_MATCH=model2
                        [ "${H2_RULE_AFTER:-0}" != "1" ] || export AMG_CANDIDATE_AFTER="$CUT"
                        [ "${H2_RULE_MAIN:-0}" != "1" ] || export AMG_CANDIDATE_MAIN=1
+                       [ "${H2_RULE_LEAD:-0}" = "0" ] || export AMG_CANDIDATE_LEAD="$H2_RULE_LEAD"
                        run_cond disc "$k" ) ;;
         *) echo "unknown condition $1" ;;
       esac
