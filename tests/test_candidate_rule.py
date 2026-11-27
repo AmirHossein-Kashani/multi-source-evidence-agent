@@ -92,6 +92,18 @@ assert [r["position"] for r in trace_l["listed"]] == [0, cr.NO_POSITION, 1, 2]  
 assert cr.rank_candidates(led_l, dig_l, w, ab, lead=1)[0] == ["EYA1", "CYP4F11"]
 assert cr.rank_candidates(led_l, dig_l, w, ab, lead=9)[0] == ["EYA1", "CYP4F11", "KLF9", "ZNF1", "TTC7"]   # ties in reading order
 assert "position" not in trace["listed"][0] and trace["not_lead"] == 0 and trace["lead"] == 0
+# with the date condition the main and leading findings must come from a later publication:
+# EYA1 is a main finding of 2 (2019, not later) and of 3 (2020, later); CYP4F11 only of 2
+d_l = lambda p: dates.get(p, "")
+assert cr.rank_candidates(led_l, dig_l, w, ab, after="2019-12-31", date_of=d_l, lead=3)[0] == ["EYA1"]
+late2 = lambda p: {"2": "2021-01-01", "3": "2018-01-01"}.get(p, "")           # now 2 is the later one
+top_d, trace_d = cr.rank_candidates(led_l, dig_l, w, ab, after="2019-12-31", date_of=late2, lead=2)
+assert top_d == ["EYA1", "CYP4F11", "KLF9"] and trace_d["not_lead"] == 2 and trace_d["not_after"] == 0, (top_d, trace_d)
+dig_3 = [dict(d, genes_supported=["ZNF1"]) if d["pmid"] == "3" else d for d in dig_l]
+led_3 = led_l + [E("ZNF1", ["PMID:3"], conf=0.278)]                           # ZNF1 leads record 3, which is not later
+assert "ZNF1" not in cr.rank_candidates(led_3, dig_3, w, ab, after="2019-12-31", date_of=late2, lead=2)[0]
+assert "ZNF1" in cr.rank_candidates(led_3, dig_3, w, ab, lead=2)[0]
+assert cr.rank_candidates(led_l, dig_l, w, ab, after="2019-12-31", date_of=d_l, require_main=True)[0] == ["EYA1"]
 pubs_a = cr.candidate_publications(ledger, digests, lambda p: abstracts.get(p, ""))
 assert pubs_a[1]["abstract"] == "We found EYA1 (rs1) and CYP4F11." and "abstract" not in pubs[0]
 prompt_a = cr.judge_prompt(Q, pubs_a[:2])

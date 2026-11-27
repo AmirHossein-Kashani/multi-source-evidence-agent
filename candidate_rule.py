@@ -25,7 +25,8 @@ question, drops the ones the ledger itself rates very low, and puts the main fin
 Refinements of 2026-11-27 (docs/HOLDOUT_PLAN.md section 13), all off by default:
 
   after          keep a gene only when one of its on-question publications became public after
-                 a date (the date of the tables: what the literature added since then)
+                 a date (the date of the tables: what the literature added since then); the
+                 two conditions below are then tested on these later publications only
   require_main   keep a gene only when it is a main finding of an on-question publication
   lead=N         keep a gene only when it is a main finding or one of the first N genes that the
                  reading step recorded for an on-question publication (`genes_supported` is in
@@ -130,7 +131,9 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
     after           'YYYY-MM-DD' (or 'YYYY/MM/DD'): a gene stays only when an on-question
                     publication has a first public date later than this day; date_of gives the
                     date of a pmid ('' = unknown, which counts as not later); the digest field
-                    `first_date` is used when date_of gives nothing
+                    `first_date` is used when date_of gives nothing. require_main and lead are
+                    then tested on these later publications only (the order of the list still
+                    counts every on-question publication)
     require_main    a gene stays only when an on-question publication names it in its title
                     or abstract
     lead            N > 0: a gene stays only when it is a main finding or one of the first N
@@ -176,16 +179,20 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
         if conf < min_confidence:
             low += 1
             continue
-        if after and not any(later(p) for p in rel):
+        # with the date condition, the conditions below are tested on the later publications
+        # only: the gene must be a main or leading finding of a publication after the date
+        scope = [p for p in rel if later(p)] if after else rel
+        if not scope:
             old += 1
             continue
         pat = gene_pattern(g)
         main = [p for p in rel if names_gene(p, pat)]
-        if require_main and not main:
+        main_scope = [p for p in main if p in scope]
+        if require_main and not main_scope:
             side += 1
             continue
-        pos = min(position(p, g) for p in rel) if lead else 0
-        if lead and not main and pos >= lead:
+        pos = min(position(p, g) for p in scope) if lead else 0
+        if lead and not main_scope and pos >= lead:
             tail += 1
             continue
         rows.append({"gene": g, "main_finding": len(main), "on_question": len(rel),

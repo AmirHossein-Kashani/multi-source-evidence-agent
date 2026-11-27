@@ -21,6 +21,8 @@ is needed to run it again. The task files are in `dataset/ADR_DataSet_2022/` (te
 | `v5_answer_dev/`, `v5_answer_test/` | 2026-11-26 | development; test (third use) | Answer step, second candidate rule with the outcome match by words (`AMG_CANDIDATE_RULE=question`; plan section 12). A replay of the stored runs `v4_*` (`iter`, `single`) and `v2_*` (`iter_reader1`, `single_reader1`): no search, no reading, no model call. `scores.md`, `equal_list.md`. Rules E6a to E6d of plan 12.4, result in 12.5. |
 | `v5_outcome_match/` | 2026-11-26 | the eight stored runs above | The model's judgements "the study measured the outcome of the question" (`outcome_match.json`; jobs 28771892 and 28777659 gave nothing, 28783593 completed in 4 minutes; plan 12.6). |
 | `v5_answer_dev_model/`, `v5_answer_test_model/` | 2026-11-26 | development; test (not a test of this change) | The same replay with the outcome match by the model (`AMG_OUTCOME_MATCH=model`, `--judged`). The change was designed after the test replay of `v5_answer_test/`, so its numbers on the test questions are not a test (plan 12.6). |
+| `v6_smoke/` | 2026-11-26 | development (2019), first 3 questions | Smoke test of condition `disc` (discovery lane, judge with the abstract; plan section 13): job 28816966, 17 minutes. A check of code and cost, not a result. |
+| `v6_dev/` | 2026-11-27 | development (2019) | Condition `disc` on the 22 questions (job 28818418, 1 h 38): `disc.jsonl`, the replays of the list conditions (`disc_plain`, `disc_after`, `disc_main`, `disc_after_main`, `disc_lead`, `disc_after_lead`), `scores.md`, `funnel.md`, `equal_list.md`; PaperQA2 on the publications of the run (`paperqa_eq_disc`, `paperqa_ret_disc`, job 28841758) and with the date of the tables in its question (`paperqa_eq_disc_date`, job 28843100). Plan 13.6. |
 
 ## Results in short
 
@@ -400,6 +402,49 @@ sbatch --export=ALL,BENCH_STAGE=outcomematch,OM_OUT=$H/v5_outcome_match/outcome_
 these commands; `score_answer_step.bash` gives the same tables. In a pipeline run the rule is
 `AMG_CANDIDATE_RULE=question` with `AMG_OUTCOME_MATCH=words|model`; no pipeline run has used
 it yet. State on 2026-11-26: no job of this work is in the queue.
+
+## Search for new genes and refined list (2026-11-27, `docs/HOLDOUT_PLAN.md` section 13)
+
+Condition `disc` of `BENCH_STAGE=holdout2`: a single pass with a search lane that holds no gene
+of the tables (query A = drug + outcome + genetics words; query B = drug + genetics words +
+safety words, kept when the judge accepts title and abstract), publications after the date of
+the tables, read first; 36 publications per question; list rule of section 12 with the judge
+that sees the abstract. List conditions (all by replay on the stored run, no model call): date,
+main finding, leading finding (main finding or one of the first 3 genes of a reading record).
+
+Development slice 2019 (`v6_dev/`, 45 items):
+
+| | items named | genes beyond the old tables | confirmed |
+|---|---|---|---|
+| `disc` | 19 | 98 | 58% |
+| `disc` + leading-finding condition (`disc_lead`) | 19 | 77 | 71% |
+| `disc` + main-finding condition | 14 | 67 | 70% |
+| stored `iter`: first rule; rule of section 12 | 16; 17 | 127; 81 | 26%; 43% |
+| PaperQA2 on the publications of `disc`: read; retrieved | 10; 10 | 40; 29 | 75%; 62% |
+
+`disc_lead` minus PaperQA2: items +0.20 (+0.05 to +0.40) and +0.20 (+0.06 to +0.39); confirmed
+share -0.04 (-0.24 to +0.20) and +0.09 (-0.20 to +0.28); level at equal list length
+(`equal_list.md`). A development result: lane, judge and condition were made with these
+questions in view. The test is slice 2016 (plan 13.5).
+
+```bash
+C=BENCH_STAGE=holdout2,H2_CONDS=disc,H2_READER=v2,H2_SHARDS=3,H2_WORKERS=6,H2_K=10,OLLAMA_NUM_PARALLEL=8,OLLAMA_CONTEXT_LENGTH=32768
+sbatch --export=ALL,$C,H2_SET=dev,H2_OUT=results/holdout/v6_dev --gres=gpu:h100:1 --time=02:30:00 run_bench_alliance.bash
+# a job over 3 hours waits days; the run resumes, so a second job continues it:
+#   sbatch --dependency=afterany:<job> ... (the same line)
+module load StdEnv/2023 python/3.11.5 arrow/17.0.0 && source .venv/bin/activate
+N=results/holdout/v6_dev; E=/scratch/kashi77/ext_baselines/holdout_equal
+python extbase/build_equal_corpus.py --results $N/disc.jsonl --scope digested --tables --out $E/v6_dev_disc_eq \
+    --fulltext-cache dataset/fulltext_cache --abstracts /scratch/kashi77/ext_baselines/holdout/corpus_pubmed   # and --scope retrieved (_ret)
+sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=4,EQ_RUNS="v6_dev:disc:eq v6_dev:disc:ret" \
+    --gres=gpu:h100:1 --mem=64G --time=01:00:00 run_extbase_alliance.bash
+python extbase/make_date_questions.py $N 2019-12-31          # PaperQA2 with the date of the tables in its question
+sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=4,EQ_RUNS="v6_dev:disc:eq",EQ_QUESTIONS=questions_date.jsonl,EQ_SUFFIX=_date \
+    --gres=gpu:h100:1 --mem=64G --time=00:40:00 run_extbase_alliance.bash
+bash score_disc.bash dataset/ADR_DataSet_2019 2019-12-31 $N iter_v4=results/holdout/v4_dev/iter.jsonl \
+    iter_rule12=results/holdout/v5_answer_dev_model/iter.jsonl single_v4=results/holdout/v4_dev/single.jsonl \
+    single_rule12=results/holdout/v5_answer_dev_model/single.jsonl
+```
 
 ## Files in a run folder
 

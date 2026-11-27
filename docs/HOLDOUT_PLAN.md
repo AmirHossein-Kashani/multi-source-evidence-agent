@@ -1487,13 +1487,14 @@ stored runs of section 11 on the same questions):
 | `disc` + date condition (replay) | 20 | 98 | 58 (59%) |
 | `disc` + main-finding condition (replay) | 14 | 67 | 47 (70%) |
 | `disc` + leading-finding condition, N = 3 (replay; below) | 19 | 77 | 55 (71%) |
-| `disc` + date + leading-finding (replay) | 19 | 76 | 55 (72%) |
+| `disc` + date + leading-finding (replay; date condition per publication, below) | 19 | 73 | 55 (75%) |
 | `iter`, first rule (section 11) | 16 | 127 | 33 (26%) |
 | `iter`, rule of 12.6 | 17 | 81 | 35 (43%) |
 | `single`, first rule | 9 | 124 | 21 (17%) |
 | `single`, rule of 12.6 | 9 | 76 | 19 (25%) |
 | PaperQA2 on the publications that `disc` read (`eq`) | 10 | 40 | 30 (75%) |
 | PaperQA2 on the publications that `disc` retrieved (`ret`) | 10 | 29 | 18 (62%) |
+| PaperQA2 on `eq` with the date of the tables in its question (below) | 12 | 35 | 30 (86%) |
 
 **Leading-finding condition (added 2026-11-27 after the run on slice 2019; `AMG_CANDIDATE_LEAD`,
 `replay_answer_step.py --lead`, `H2_RULE_LEAD`).** The main-finding condition removes five
@@ -1545,8 +1546,33 @@ with 75% and 10 gold items (`eq`; differences +0.12 [-0.10, +0.41] and -0.02 [-0
 22 genes with 86% and 10 gold items against 29 genes with 62% and 10 (`ret`; +0.24 [-0.07,
 +0.47] and +0.00 [-0.07, +0.06]).
 
+**PaperQA2 with the date of the tables in its question** (job 28843100, 6 minutes, `eq`
+corpus). `extbase/make_date_questions.py` adds to each question: "The curated pharmacogenomic
+tables hold the associations that were published up to <date>. Give particular attention to
+genes that studies published after <date> report for this drug and this outcome." The date
+helps PaperQA2: 12 items and 86% confirmed, against 10 items and 75% without it. Our system
+has the date in its search in every run, so this is the stricter comparison, and it is run on
+slice 2016 whatever the list uses.
+
+**Date condition per publication (changed 2026-11-27 after this result, by replay).** The
+first form asked for any later on-question publication and tested the main and leading
+findings on all on-question publications; a gene of an older study that a later study only
+cites passed. Now, with the date condition, the main-finding and leading-finding conditions
+are tested on the later publications only: a gene is listed when a publication after the date
+of the tables, on the outcome of the question, reports it as a main or leading finding.
+`disc` with both conditions: 19 items, 73 genes, 75% confirmed (first form: 76 genes, 72%).
+Minus PaperQA2 with the date: items +0.16 [-0.00, +0.36]; confirmed share -0.10 [-0.26,
++0.16]; equal list length 86% against 86% (+0.00 [-0.11, +0.20]) and 8 against 12 gold items
+(-0.09 [-0.23, +0.00]). Minus PaperQA2 without the date: items +0.20 [+0.05, +0.40] and +0.20
+[+0.06, +0.39]; confirmed share +0.00 [-0.23, +0.25] and +0.13 [-0.19, +0.33].
+
+Several orders of the list were compared on the five development runs (correct genes among the
+first one to three entries); none was better on all runs, and the differences were one or two
+items. The order stays as it is.
+
 On slice 2019 the rules of 13.5 would read: ahead of PaperQA2 on items named, not separated on
-the confirmed share, level at equal list length. This is a development result. The lane's
+the confirmed share, level at equal list length; against PaperQA2 with the date, not separated
+on any measure (the interval of the items difference touches zero). This is a development result. The lane's
 query, the judge and the leading-finding condition were all made with these questions in view,
 so it says that the parts work together and nothing about new questions.
 
