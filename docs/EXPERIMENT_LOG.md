@@ -171,7 +171,11 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
   cancelled before it started: a job over 3 hours goes to a partition with an estimated wait
   of three days, a job of up to 3 hours was estimated to start within two hours. Runs resume,
   so each run is one 3-hour job and a shorter follow-up job (`--dependency=afterany`).
-- **Result:** (to be filled; plan 13.6.)
+- **Smoke test (job 28816966, 17 minutes):** no failed call; 36 publications and about 210
+  reading calls per question, about 16 minutes per question with three in parallel. The three
+  gold items of the three questions were found by lane A only and are in the list (stored
+  runs: 0 and 1 of the three). Three questions prove nothing; the job checked code and cost.
+- **Result of the development runs:** (to be filled; plan 13.6.)
 
 ## Step 10. Unseen test on slice 2016 (planned)
 

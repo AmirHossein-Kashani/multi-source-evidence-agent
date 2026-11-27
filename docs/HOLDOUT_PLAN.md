@@ -1440,7 +1440,18 @@ confirmed share; paired cluster bootstrap over questions, B = 5,000; equal list 
 - With 19 questions a result "not separated" is the likely outcome for a small true
   difference; it is reported as that and not as a tie.
 
-### 13.6 Development runs of `disc` (to be filled)
+### 13.6 Development runs of `disc`
+
+**Smoke test** (job 28816966, 2026-11-26 23:35 to 23:53, one full H100, three runner processes,
+the first three questions of slice 2019; `results/holdout/v6_smoke/`; a check of the code and
+of the cost, not a result). No failed call. Per question: lane A 29, 11 and 27 hits; lane B
+24, 29 and 28 further hits, of which the judge kept 4, 0 and 2; 36 publications read (the
+limit), 203 to 218 reading calls, about 16 minutes with three questions in parallel. The three
+gold items of the three questions were found by lane A only, read, and listed (positions 7,
+1 and 1 of lists of 8, 2 and 10 genes). The stored runs of section 11 list 1 (`single`) and 0 (`iter`) of
+these three items with the first rule, and 1 and 1 with the rule of 12.6.
+
+**Runs on the two development slices** (to be filled).
 
 ### 13.7 Frozen configuration for slice 2016 (to be filled before the first job on it)
 

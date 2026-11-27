@@ -262,6 +262,7 @@
  "abacavir-induced hypersensitivity syndrome (ahs)": null,
  "abc-hsr (abacavir hypersensitivity reaction)": null,
  "abiraterone": null,
+ "absolute neutrophil count (anc)": null,
  "abstinence at eot and 6-month": null,
  "abstinence rates": null,
  "ac-dili": null,
@@ -1340,6 +1341,7 @@
   ],
   "uid": "2028017"
  },
+ "anc (absolute neutrophil count)": null,
  "anc nadir": null,
  "anc nadir, sn-38 auc": null,
  "anemia": {
@@ -2326,6 +2328,7 @@
  },
  "blood alcohol and acetaldehyde concentration after alcohol i": null,
  "blood alcohol and acetaldehyde concentrations": null,
+ "blood dyscrasia during clozapine treatment": null,
  "blood pressure changes": null,
  "blood pressure control": null,
  "blood pressure reduction": null,
@@ -3547,6 +3550,8 @@
  "clozapine-induced agranulocytosis": null,
  "clozapine-induced agranulocytosis (ciag)": null,
  "clozapine-induced agranulocytosis (clia)": null,
+ "clozapine-induced agranulocytosis and clozapine metabolism": null,
+ "clozapine-induced agranulocytosis and neutropenia": null,
  "clozapine-induced dry mouth (implied by pharmacokinetics)": null,
  "clozapine-induced leukopenia": null,
  "clozapine-induced leukopenia (cil)": null,
@@ -3556,6 +3561,7 @@
  "clozapine-induced neutropenia (cin)": null,
  "clozapine-induced neutropenia and agranulocytosis": null,
  "clozapine-induced neutropenia/agranulocytosis": null,
+ "clozapine-induced neutropenia/agranulocytosis (cin/cia)": null,
  "clz treatment response": null,
  "cns toxicity, suicide attempt": null,
  "co-amoxiclav": {
@@ -6993,6 +6999,7 @@
  "high on-treatment platelet reactivity (hpr)": null,
  "high on-treatment platelet reactivity (htpr)": null,
  "high treatment resistance to atypical antipsychotic drugs": null,
+ "high treatment resistance to atypical antipsychotic drugs (h": null,
  "high-dose mtx hepatotoxicity": null,
  "histopathological injury and pulmonary mrna expression": null,
  "hiv infectious disease": null,
@@ -8505,6 +8512,7 @@
   ],
   "uid": "68008148"
  },
+ "lowest absolute neutrophil count (anc) during clozapine trea": null,
  "lumacaftor": null,
  "lumateperone": null,
  "lung neoplasms": {
