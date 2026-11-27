@@ -1,0 +1,42 @@
+{
+ "0": {
+  "publications": 36,
+  "queries": 28,
+  "text_parts": 143
+ },
+ "1": {
+  "publications": 36,
+  "queries": 28,
+  "text_parts": 205
+ },
+ "2": {
+  "publications": 36,
+  "queries": 26,
+  "text_parts": 169
+ },
+ "3": {
+  "publications": 24,
+  "queries": 26,
+  "text_parts": 176
+ },
+ "4": {
+  "publications": 36,
+  "queries": 28,
+  "text_parts": 226
+ },
+ "5": {
+  "publications": 33,
+  "queries": 28,
+  "text_parts": 206
+ },
+ "6": {
+  "publications": 36,
+  "queries": 24,
+  "text_parts": 178
+ },
+ "7": {
+  "publications": 28,
+  "queries": 23,
+  "text_parts": 176
+ }
+}

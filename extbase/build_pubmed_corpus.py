@@ -11,6 +11,17 @@ is used, as in our pipeline; no ClinPGx information enters the corpus.
 
 Writes one UTF-8 text file per article (PMID_<id>.txt: title, journal/year, abstract) and
 corpus_manifest.json (term -> PMIDs), written next to the corpus directory. Resume-safe.
+
+Temporal hold-out (its own corpus; give it its own parent folder, because the manifest and the
+PaperQA2 index are written next to the corpus):
+
+    python extbase/build_pubmed_corpus.py --out /scratch/kashi77/ext_baselines/holdout/corpus_pubmed \
+        --holdout-questions dataset/ADR_DataSet_2022/holdout_questions.jsonl \
+        --pmids-from results/holdout/v2_test/iter.jsonl results/holdout/v2_test/single.jsonl ...
+
+The terms then come from the hold-out questions only (drug, drug + outcome), and every
+publication that the given result files retrieved (PubMed entries of their `evidence_log`)
+is added as an abstract: the baseline can then read everything our pipelines were able to read.
 """
 import argparse
 import json
@@ -99,17 +110,63 @@ def terms_from_benchmarks():
     return out
 
 
+def terms_from_holdout(path):
+    terms, seen = [], set()
+    for it in map(json.loads, (l for l in open(path, encoding="utf-8") if l.strip())):
+        drug, outcome = it["bench_drug"], it["bench_outcome"]
+        for k, t in ((drug, f"{drug} AND {PGX}"),
+                     (f"{drug}-{outcome}", f"{drug} AND {outcome} AND {PGX}"),
+                     (f"{drug}-{outcome}-broad", f"{drug} AND ({outcome} OR toxicity)")):
+            if t not in seen:
+                seen.add(t); terms.append((k, t))
+    return terms
+
+
+def pmids_from_results(paths):
+    """PMIDs of every PubMed entry in the evidence logs of result files (order of first use)."""
+    out = {}
+    for p in paths:
+        for line in open(p, encoding="utf-8"):
+            if not line.strip():
+                continue
+            for e in json.loads(line).get("evidence_log", []):
+                if e.get("source") == "PubMed":
+                    pm = (e.get("ref") or "").replace("PMID:", "").split("/")[0].strip()
+                    if pm.isdigit():
+                        out.setdefault(pm, None)
+    return list(out)
+
+
+def write_articles(out_dir, arts, have):
+    for pmid, a in arts.items():
+        with open(os.path.join(out_dir, f"PMID_{pmid}.txt"), "w", encoding="utf-8") as f:
+            f.write(f"{a['title']}\n\nPMID: {pmid}. {a['journal']} ({a['year']}).\n\n{a['abstract']}\n")
+        have.add(pmid)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-term", type=int, default=80)
+    ap.add_argument("--holdout-questions", help="hold-out questions: terms from these, not from PGxQA / masked recovery")
+    ap.add_argument("--pmids-from", nargs="*", default=[],
+                    help="result files: every PubMed publication in their evidence logs is added")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     mpath = os.path.join(os.path.dirname(os.path.abspath(args.out.rstrip("/"))), "corpus_manifest.json")   # next to, not inside, the corpus: the indexers take every file in the directory
     manifest = json.load(open(mpath)) if os.path.exists(mpath) else {}
-    terms = terms_from_benchmarks()
+    terms = terms_from_holdout(args.holdout_questions) if args.holdout_questions else terms_from_benchmarks()
     print(f"[corpus] {len(terms)} search terms")
     have = {f[5:-4] for f in os.listdir(args.out) if f.startswith("PMID_") and f.endswith(".txt")}
+    if args.pmids_from:
+        used = pmids_from_results(args.pmids_from)
+        new = [p for p in used if p not in have]
+        arts = efetch(new) if new else {}
+        write_articles(args.out, arts, have)
+        manifest["retrieved by our runs"] = {"key": "evidence logs", "files": list(args.pmids_from), "pmids": used}
+        json.dump(manifest, open(mpath, "w"), indent=0)
+        print(f"[corpus] evidence logs: {len(used)} publications, {len(arts)} new abstracts, "
+              f"{len(new) - len(arts)} without an abstract (total {len(have)})")
     for i, (key, term) in enumerate(terms, 1):
         if term in manifest:
             continue
@@ -119,10 +176,7 @@ def main():
             print(f"[corpus] esearch failed for {term!r}: {e}"); continue
         new = [p for p in pmids if p not in have]
         arts = efetch(new) if new else {}
-        for pmid, a in arts.items():
-            with open(os.path.join(args.out, f"PMID_{pmid}.txt"), "w", encoding="utf-8") as f:
-                f.write(f"{a['title']}\n\nPMID: {pmid}. {a['journal']} ({a['year']}).\n\n{a['abstract']}\n")
-            have.add(pmid)
+        write_articles(args.out, arts, have)
         manifest[term] = {"key": key, "pmids": pmids}
         json.dump(manifest, open(mpath, "w"), indent=0)
         print(f"[corpus] {i}/{len(terms)} {key[:30]:30s} {len(pmids):3d} pmids, {len(arts):3d} new abstracts (total {len(have)})")

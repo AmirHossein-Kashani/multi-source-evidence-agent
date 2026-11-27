@@ -306,6 +306,10 @@ def build_ledger(claims: List[Claim], pgx=None) -> List[dict]:
             "proposed_via": via,
             "supporting": [_src(c) for c in supporting[:5]],
             "refuting": [_src(c) for c in refuting[:5]],
+            # every source of each side (the two lists above stop at five): what a scorer needs
+            # to tell whether one given publication was recorded
+            "supporting_refs": list(dict.fromkeys(c.ref for c in supporting)),
+            "refuting_refs": list(dict.fromkeys(c.ref for c in refuting)),
             "inconclusive_count": len(inconclusive),
             "components": parts,
         })

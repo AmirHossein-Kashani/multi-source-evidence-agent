@@ -9,6 +9,10 @@ local qwen2.5:14b. Settings otherwise at PaperQA2 defaults except the model name
 temperature 0, and the evidence/answer-source counts, which are stated in the output.
 
     python extbase/run_paperqa_baseline.py --corpus <dir> --input q.jsonl --out r.jsonl
+
+--per-question-root <root> replaces --corpus: question <id> is answered from its own index over
+<root>/q<id>/ (manifest <root>/manifest_q<id>.csv; extbase/build_equal_corpus.py writes both).
+That is the "reading at equal publications" comparison of docs/HOLDOUT_PLAN.md 10.3.
 """
 import argparse
 import json
@@ -135,7 +139,8 @@ def load_done(out_path: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--corpus", required=True)
+    ap.add_argument("--corpus")
+    ap.add_argument("--per-question-root", help="one corpus and one index per question: <root>/q<id>/")
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=0)
@@ -144,15 +149,32 @@ def main():
     import asyncio
     from paperqa import ask
     patch_get_router()
-    corpus = os.path.abspath(args.corpus)
-    manifest = args.manifest or os.path.join(os.path.dirname(corpus), "paperqa_manifest.csv")
-    if not os.path.exists(manifest):
-        print(f"[paperqa] no manifest at {manifest}; indexing will call the LLM once per file")
-        manifest = None
-    settings = make_settings(corpus, "pubmed_pgx", manifest)
-    t0 = time.time()
-    n_files, n_failed = asyncio.run(build_index(settings))
-    print(f"[paperqa] index ready: {n_files} files ({n_failed} failed) in {time.time() - t0:.0f}s")
+    per_q = os.path.abspath(args.per_question_root) if args.per_question_root else None
+    if not per_q and not args.corpus:
+        ap.error("give --corpus or --per-question-root")
+    shared = None
+    if not per_q:
+        corpus = os.path.abspath(args.corpus)
+        manifest = args.manifest or os.path.join(os.path.dirname(corpus), "paperqa_manifest.csv")
+        if not os.path.exists(manifest):
+            print(f"[paperqa] no manifest at {manifest}; indexing will call the LLM once per file")
+            manifest = None
+        shared = make_settings(corpus, "pubmed_pgx", manifest)
+        t0 = time.time()
+        n_files, n_failed = asyncio.run(build_index(shared))
+        print(f"[paperqa] index ready: {n_files} files ({n_failed} failed) in {time.time() - t0:.0f}s")
+
+    def settings_for(it):
+        """The shared settings, or (per-question mode) settings with the question's own index."""
+        if not per_q:
+            return shared, None
+        corpus_q = os.path.join(per_q, f"q{it['id']}")
+        if not os.path.isdir(corpus_q) or not os.listdir(corpus_q):
+            raise FileNotFoundError(f"no publications in {corpus_q}")
+        man = os.path.join(per_q, f"manifest_q{it['id']}.csv")
+        s = make_settings(corpus_q, f"q{it['id']}", man if os.path.exists(man) else None)
+        n, failed = asyncio.run(build_index(s))
+        return s, {"files": n, "failed": failed}
 
     items = [json.loads(l) for l in open(args.input, encoding="utf-8")]
     done = load_done(args.out)
@@ -167,7 +189,7 @@ def main():
     if os.environ.get("PAPERQA_TAG"):          # e.g. clinpgx: the corpus also holds the ClinPGx documents
         system += "+" + os.environ["PAPERQA_TAG"]
 
-    def run(question, agent_type):
+    def run(question, agent_type, settings):
         settings.agent.agent_type = agent_type
         resp = ask(question, settings=settings)
         sess = getattr(resp, "session", resp)
@@ -186,7 +208,10 @@ def main():
             # the fixed "fake" agent. The agent used is recorded per row.
             for agent_type in agent_order:
                 try:
-                    cited, rec["references"] = run(it["question"], agent_type)
+                    st, idx = settings_for(it)
+                    if idx:
+                        rec["index"] = idx
+                    cited, rec["references"] = run(it["question"], agent_type, st)
                     rec["generated_answer"], rec["generated_answer_cited"] = strip_citations(cited), cited
                     rec["agent_type"] = agent_type
                     rec.pop("error", None)

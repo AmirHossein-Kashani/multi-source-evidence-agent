@@ -22,6 +22,24 @@
 #       Results: results/*_paperqa_fake_clinpgx.jsonl.
 #   sbatch --export=ALL,EXT_STAGE=lightrag --time=08:00:00 run_extbase_alliance.bash
 #       LightRAG (document-built graph, no curated KG) over the same corpus: index, then query.
+#   sbatch --export=ALL,EXT_STAGE=paperqa_holdout,OLLAMA_NUM_PARALLEL=4 --gres=gpu:h100:1 --mem=64G --time=01:00:00 run_extbase_alliance.bash
+#       PaperQA2's fixed pipeline on the temporal hold-out test questions (docs/HOLDOUT_PLAN.md).
+#       Its corpus is separate ($EXT/holdout/corpus_pubmed): the abstract of every publication
+#       that our test runs retrieved plus term searches for the hold-out drugs and reactions
+#       (extbase/build_pubmed_corpus.py --holdout-questions ... --pmids-from ..., then
+#       extbase/build_paperqa_manifest.py; both on the login node). No ClinPGx table enters it.
+#       Result: results/holdout/v2_test/paperqa_fixed.jsonl (HOLDOUT_OUT overrides the folder).
+#       The first job builds the index; chain 1-hour jobs with --dependency=afterany:<previous>.
+#   sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=4 --gres=gpu:h100:1 --mem=64G --time=03:00:00 run_extbase_alliance.bash
+#       Reading at equal publications (docs/HOLDOUT_PLAN.md 10.3): PaperQA2's fixed pipeline
+#       answers each question from an index of only the publications one of our runs read for
+#       it. EQ_RUNS lists <run folder>:<setup>:<scope> triples; scope eq = the publications our
+#       run digested, ret = the publications it retrieved (the two sets bracket what it read;
+#       default: v2_test then v2_dev, single and iter, both scopes). Corpora:
+#       extbase/build_equal_corpus.py --scope digested|retrieved on the login node, one call per
+#       triple, into $EXT/holdout_equal/<run>_<setup>_<scope>. Results:
+#       results/holdout/<run>/paperqa_<scope>_<setup>.jsonl. The runner resumes; chain a second
+#       job if the first one runs out of time.
 #
 # All stages serve qwen2.5:14b (and nomic-embed-text for embeddings) through the local Ollama
 # server, as the phase scripts do; each baseline's own venv lives in /scratch/kashi77/ext_baselines.
@@ -39,7 +57,7 @@
 #SBATCH --output=amg_extbase_%j.out
 
 set -u
-STAGE="${EXT_STAGE:?set EXT_STAGE to medrag | imedrag | paperqa | lightrag}"
+STAGE="${EXT_STAGE:?set EXT_STAGE to medrag | imedrag | paperqa | paperqa_clinpgx | paperqa_holdout | paperqa_equal | lightrag}"
 EXT=/scratch/kashi77/ext_baselines
 module load StdEnv/2023
 module load python/3.11.5
@@ -113,6 +131,35 @@ case "$STAGE" in
     python -u extbase/run_paperqa_baseline.py --corpus $CORPUS --manifest $MAN --input $PGXQA  --out results/pgxqa_paperqa_fake_clinpgx.jsonl
     python -u extbase/build_clinpgx_docs.py --set masked --corpus $CORPUS --manifest $MAN
     python -u extbase/run_paperqa_baseline.py --corpus $CORPUS --manifest $MAN --input $MASKED --out results/maskrec_paperqa_fake_clinpgx.jsonl
+    ;;
+  paperqa_holdout)
+    source $EXT/venv-paperqa/bin/activate
+    export PAPERQA_AGENT=fake
+    HC=$EXT/holdout/corpus_pubmed
+    HO="${HOLDOUT_OUT:-results/holdout/v2_test}"
+    [ -s "$EXT/holdout/paperqa_manifest.csv" ] || { echo "ERROR: build the hold-out corpus and manifest first"; exit 1; }
+    { echo "# condition=paperqa_fixed corpus=$HC files=$(ls "$HC" | wc -l)"
+      echo "# paper-qa $(pip show paper-qa 2>/dev/null | awk '/^Version/{print $2}'), agent=fake (search -> gather evidence -> answer), evidence_k=10, answer_max_sources=5, search_count=12, temperature 0, num_ctx 16384, embedding nomic-embed-text"
+      env | grep -E '^(PAPERQA_|OLLAMA_NUM_PARALLEL|OLLAMA_CONTEXT_LENGTH|LLM_MODEL|EXT_STAGE)' | sort
+    } > "$HO/paperqa_fixed.settings.env"
+    echo "$(date '+%F %T') job=$SLURM_JOB_ID node=$(hostname) commit=$(git rev-parse --short HEAD 2>/dev/null)" >> "$HO/paperqa_fixed.jobs"
+    python -u extbase/run_paperqa_baseline.py --corpus $HC --input dataset/ADR_DataSet_2022/holdout_questions.jsonl --out "$HO/paperqa_fixed.jsonl"
+    ;;
+  paperqa_equal)
+    source $EXT/venv-paperqa/bin/activate
+    export PAPERQA_AGENT=fake PAPERQA_TAG=equal
+    for spec in ${EQ_RUNS:-v2_test:single:eq v2_test:single:ret v2_test:iter:eq v2_test:iter:ret v2_dev:single:eq v2_dev:single:ret v2_dev:iter:eq v2_dev:iter:ret}; do
+      IFS=: read -r RUN SETUP SCOPE <<< "$spec"
+      ROOT="$EXT/holdout_equal/${RUN}_${SETUP}_${SCOPE}"; HO="results/holdout/$RUN"; NAME="paperqa_${SCOPE}_${SETUP}"
+      [ -s "$ROOT/equal_corpus.json" ] || { echo "ERROR: no corpus for $spec (extbase/build_equal_corpus.py)"; continue; }
+      { echo "# condition=$NAME corpus=$ROOT (per question: the publications that $HO/$SETUP.jsonl $( [ "$SCOPE" = eq ] && echo digested || echo retrieved ))"
+        echo "# paper-qa $(pip show paper-qa 2>/dev/null | awk '/^Version/{print $2}'), agent=fake (search -> gather evidence -> answer), evidence_k=10, answer_max_sources=5, search_count=12, temperature 0, num_ctx 16384, embedding nomic-embed-text"
+        env | grep -E '^(PAPERQA_|OLLAMA_NUM_PARALLEL|OLLAMA_CONTEXT_LENGTH|LLM_MODEL|EXT_STAGE|EQ_RUNS)' | sort
+      } > "$HO/$NAME.settings.env"
+      echo "$(date '+%F %T') job=$SLURM_JOB_ID node=$(hostname) commit=$(git rev-parse --short HEAD 2>/dev/null)" >> "$HO/$NAME.jobs"
+      echo "=== $(date '+%H:%M') $spec"
+      python -u extbase/run_paperqa_baseline.py --per-question-root "$ROOT" --input "$HO/questions.jsonl" --out "$HO/$NAME.jsonl"
+    done
     ;;
   lightrag)
     source $EXT/venv-lightrag/bin/activate

@@ -1,0 +1,14 @@
+{
+ "pairs": 403,
+ "publications": 317,
+ "questions": 62,
+ "points": 882,
+ "positive": 637,
+ "negative": 245,
+ "pairs_left_out_by_exclude": 0,
+ "sets": [
+  "test=results/holdout/v2_test/iter.jsonl,results/holdout/v2_test/single.jsonl,results/holdout/v2_test/iter_nodate.jsonl,results/holdout/v2_test/plainrag.jsonl",
+  "update_test=results/holdout/v3_update_test/iter.jsonl,results/holdout/v3_update_test/single.jsonl,results/holdout/v3_update_test/plainrag.jsonl"
+ ],
+ "exclude": []
+}

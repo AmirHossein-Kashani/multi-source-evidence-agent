@@ -1,0 +1,974 @@
+{
+ "cutoff": "2019-12-31",
+ "seed": 0,
+ "chosen": [
+  {
+   "drug": "allopurinol",
+   "outcome": "severe cutaneous adverse reactions",
+   "question": "Which pharmacogenomic biomarkers predict allopurinol-induced severe cutaneous adverse reactions, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "severe cutaneous adverse reactions",
+   "gold": [
+    {
+     "genes": [
+      "PSORS1C2"
+     ],
+     "pmids": [
+      "33356553"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "PSORS1C2"
+     ],
+     "pmid": "33356553",
+     "variant": "rs9263726",
+     "sentence": "Allele A is associated with increased likelihood of severe cutaneous adverse reactions when treated with allopurinol as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "aspirin",
+   "outcome": "peptic ulcer disease",
+   "question": "Which pharmacogenomic biomarkers predict aspirin-induced peptic ulcer disease, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "peptic ulcer disease",
+   "gold": [
+    {
+     "genes": [
+      "EYA1"
+     ],
+     "pmids": [
+      "34864618"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "EYA1"
+     ],
+     "pmid": "34864618",
+     "variant": "rs12678747",
+     "sentence": "Allele T is associated with increased risk of Peptic Ulcer due to aspirin as compared to allele A."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "leukopenia",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced leukopenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "leukopenia",
+   "gold": [
+    {
+     "genes": [
+      "TRAC"
+     ],
+     "pmids": [
+      "34083506"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "TRAC"
+     ],
+     "pmid": "34083506",
+     "variant": "rs377360",
+     "sentence": "Allele A is associated with increased likelihood of Leukopenia when treated with clozapine in people with Schizophrenia as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "neutropenia",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced neutropenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neutropenia",
+   "gold": [
+    {
+     "genes": [
+      "TRAT1"
+     ],
+     "pmids": [
+      "34083506"
+     ]
+    },
+    {
+     "genes": [
+      "ELAVL2"
+     ],
+     "pmids": [
+      "34083506"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "TRAT1"
+     ],
+     "pmid": "34083506",
+     "variant": "rs116982346",
+     "sentence": "Allele C is associated with increased likelihood of Neutropenia when treated with clozapine in people with Schizophrenia as compared to allele G."
+    },
+    {
+     "genes": [
+      "ELAVL2"
+     ],
+     "pmid": "34083506",
+     "variant": "rs73482673",
+     "sentence": "Allele A is associated with increased likelihood of Neutropenia when treated with clozapine in people with Schizophrenia as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "cyclophosphamide",
+   "outcome": "graft vs host disease",
+   "question": "Which pharmacogenomic biomarkers predict cyclophosphamide-induced graft vs host disease, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "GSTT1"
+     ],
+     "pmids": [
+      "36211438"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "GSTT1"
+     ],
+     "pmid": "36211438",
+     "variant": "GSTT1 non-null, GSTT1 null",
+     "sentence": "GSTT1 null is associated with increased likelihood of Graft vs Host Disease when treated with cyclophosphamide in people with hematopoietic stem cell transplantation as compared to GSTT1 non-null."
+    }
+   ]
+  },
+  {
+   "drug": "dexmedetomidine",
+   "outcome": "heart rate",
+   "question": "Which pharmacogenomic biomarkers predict dexmedetomidine-induced heart rate, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "GABRA2"
+     ],
+     "pmids": [
+      "35873555"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "GABRA2"
+     ],
+     "pmid": "35873555",
+     "variant": "rs279847",
+     "sentence": "Genotype GG is associated with decreased heart rate when treated with dexmedetomidine in women as compared to genotypes GT + TT."
+    }
+   ]
+  },
+  {
+   "drug": "digoxin",
+   "outcome": "shortened qt interval",
+   "question": "Which pharmacogenomic biomarkers predict digoxin-induced shortened qt interval, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "NOS1AP"
+     ],
+     "pmids": [
+      "34616002"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "NOS1AP"
+     ],
+     "pmid": "34616002",
+     "variant": "rs10494366",
+     "sentence": "Genotype GG is associated with increased Shortened QT interval of digoxin as compared to genotypes GT + TT."
+    }
+   ]
+  },
+  {
+   "drug": "efavirenz",
+   "outcome": "hypersensitivity",
+   "question": "Which pharmacogenomic biomarkers predict efavirenz-induced hypersensitivity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypersensitivity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-C"
+     ],
+     "pmids": [
+      "36226442"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-C"
+     ],
+     "pmid": "36226442",
+     "variant": "HLA-C*01:02",
+     "sentence": "HLA-C *01:02 is associated with increased likelihood of Drug Hypersensitivity when treated with efavirenz in people with HIV Infections."
+    }
+   ]
+  },
+  {
+   "drug": "enalapril",
+   "outcome": "cough",
+   "question": "Which pharmacogenomic biomarkers predict enalapril-induced cough, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "cough",
+   "gold": [
+    {
+     "genes": [
+      "PCGF3"
+     ],
+     "pmids": [
+      "32397904"
+     ]
+    },
+    {
+     "genes": [
+      "PNPT1"
+     ],
+     "pmids": [
+      "32397904"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "PCGF3"
+     ],
+     "pmid": "32397904",
+     "variant": "rs1044147",
+     "sentence": "Allele A is associated with increased likelihood of Cough when treated with enalapril in people with Hypertension as compared to allele G."
+    },
+    {
+     "genes": [
+      "PNPT1"
+     ],
+     "pmid": "32397904",
+     "variant": "rs13009649",
+     "sentence": "Allele G is associated with decreased likelihood of Cough when treated with enalapril in people with Hypertension as compared to allele A."
+    },
+    {
+     "genes": [
+      "PNPT1"
+     ],
+     "pmid": "32397904",
+     "variant": "rs13015243",
+     "sentence": "Allele C is associated with decreased likelihood of Cough when treated with enalapril in people with Hypertension as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "ethanol",
+   "outcome": "alcohol abuse",
+   "question": "Which pharmacogenomic biomarkers predict ethanol-induced alcohol abuse, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "alcohol abuse",
+   "gold": [
+    {
+     "genes": [
+      "CADM2"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "DPP6"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "MED19",
+      "TMX2"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "SLC39A8"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "THSD7B"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "PDE4B"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "GCKR"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "FUT2"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "SLC4A8"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "ARID4A"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    },
+    {
+     "genes": [
+      "TNRC6A"
+     ],
+     "pmids": [
+      "32451486"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CADM2"
+     ],
+     "pmid": "32451486",
+     "variant": "rs62250713",
+     "sentence": "Allele A is associated with increased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "DPP6"
+     ],
+     "pmid": "32451486",
+     "variant": "rs2533200",
+     "sentence": "Allele C is associated with decreased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "MED19",
+      "TMX2"
+     ],
+     "pmid": "32451486",
+     "variant": "rs576859",
+     "sentence": "Allele A is associated with increased risk of Alcoholism due to ethanol as compared to allele C."
+    },
+    {
+     "genes": [
+      "SLC39A8"
+     ],
+     "pmid": "32451486",
+     "variant": "rs13135092",
+     "sentence": "Allele A is associated with increased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "THSD7B"
+     ],
+     "pmid": "32451486",
+     "variant": "rs13382553",
+     "sentence": "Allele A is associated with decreased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "PDE4B"
+     ],
+     "pmid": "32451486",
+     "variant": "rs6421482",
+     "sentence": "Allele A is associated with decreased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "GCKR"
+     ],
+     "pmid": "32451486",
+     "variant": "rs1260326",
+     "sentence": "Allele T is associated with decreased risk of Alcoholism due to ethanol as compared to allele C."
+    },
+    {
+     "genes": [
+      "FUT2"
+     ],
+     "pmid": "32451486",
+     "variant": "rs492602",
+     "sentence": "Allele A is associated with decreased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "SLC4A8"
+     ],
+     "pmid": "32451486",
+     "variant": "rs12296477",
+     "sentence": "Allele C is associated with increased risk of Alcoholism due to ethanol as compared to allele G."
+    },
+    {
+     "genes": [
+      "ARID4A"
+     ],
+     "pmid": "32451486",
+     "variant": "rs61974485",
+     "sentence": "Allele T is associated with increased risk of Alcoholism due to ethanol as compared to allele C."
+    },
+    {
+     "genes": [
+      "TNRC6A"
+     ],
+     "pmid": "32451486",
+     "variant": "rs72768626",
+     "sentence": "Allele A is associated with increased risk of Alcoholism due to ethanol as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "infliximab",
+   "outcome": "liver injury",
+   "question": "Which pharmacogenomic biomarkers predict infliximab-induced liver injury, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hepatotoxicity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-DQB1"
+     ],
+     "pmids": [
+      "32024945"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-DPB1"
+     ],
+     "pmids": [
+      "32024945"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmids": [
+      "32024945"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-C"
+     ],
+     "pmids": [
+      "32024945"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmid": "32024945",
+     "variant": "HLA-B*08:01",
+     "sentence": "HLA-B *08:01 is associated with increased risk of drug-induced liver injury due to infliximab."
+    },
+    {
+     "genes": [
+      "HLA-DQB1"
+     ],
+     "pmid": "32024945",
+     "variant": "HLA-DQB1*02:01",
+     "sentence": "HLA-DQB1 *02:01 is associated with increased risk of drug-induced liver injury due to infliximab."
+    },
+    {
+     "genes": [
+      "HLA-DPB1"
+     ],
+     "pmid": "32024945",
+     "variant": "HLA-DPB1*10:01",
+     "sentence": "HLA-DPB1 *10:01 is associated with increased risk of drug-induced liver injury due to infliximab."
+    },
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmid": "32024945",
+     "variant": "HLA-B*39:01",
+     "sentence": "HLA-B *39:01 is associated with increased risk of drug-induced liver injury due to infliximab."
+    },
+    {
+     "genes": [
+      "HLA-C"
+     ],
+     "pmid": "32024945",
+     "variant": "HLA-C*12:03",
+     "sentence": "HLA-C *12:03 is associated with increased risk of drug-induced liver injury due to infliximab."
+    }
+   ]
+  },
+  {
+   "drug": "isoniazid",
+   "outcome": "liver injury",
+   "question": "Which pharmacogenomic biomarkers predict isoniazid-induced liver injury, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hepatotoxicity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmids": [
+      "33135175"
+     ]
+    },
+    {
+     "genes": [
+      "ASTN2"
+     ],
+     "pmids": [
+      "33135175"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmid": "33135175",
+     "variant": "HLA-B*52:01",
+     "sentence": "HLA-B *52:01 is associated with increased risk of drug-induced liver injury when treated with isoniazid in people with Tuberculosis."
+    },
+    {
+     "genes": [
+      "ASTN2"
+     ],
+     "pmid": "33135175",
+     "variant": "rs117491755",
+     "sentence": "Allele C is associated with increased risk of drug-induced liver injury when treated with isoniazid in people with Tuberculosis as compared to allele A."
+    }
+   ]
+  },
+  {
+   "drug": "mercaptopurine",
+   "outcome": "hepatotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict mercaptopurine-induced hepatotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "COMT"
+     ],
+     "pmids": [
+      "32265697"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "COMT"
+     ],
+     "pmid": "32265697",
+     "variant": "rs4680",
+     "sentence": "Allele A is associated with increased risk of Toxic liver disease when treated with mercaptopurine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "mercaptopurine",
+   "outcome": "infectious disease",
+   "question": "Which pharmacogenomic biomarkers predict mercaptopurine-induced infectious disease, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "infectious disease",
+   "gold": [
+    {
+     "genes": [
+      "SLC22A1"
+     ],
+     "pmids": [
+      "35456416"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "SLC22A1"
+     ],
+     "pmid": "35456416",
+     "variant": "rs72552763",
+     "sentence": "Allele del is associated with increased severity of Infection when treated with mercaptopurine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to allele GAT."
+    }
+   ]
+  },
+  {
+   "drug": "mercaptopurine",
+   "outcome": "leukopenia",
+   "question": "Which pharmacogenomic biomarkers predict mercaptopurine-induced leukopenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "leukopenia",
+   "gold": [
+    {
+     "genes": [
+      "CYP2A7"
+     ],
+     "pmids": [
+      "32265697"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CYP2A7"
+     ],
+     "pmid": "32265697",
+     "variant": "rs73032311",
+     "sentence": "Allele C is associated with increased risk of Leukopenia when treated with mercaptopurine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "methadone",
+   "outcome": "pruritus",
+   "question": "Which pharmacogenomic biomarkers predict methadone-induced pruritus, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "pruritus",
+   "gold": [
+    {
+     "genes": [
+      "NECTIN4"
+     ],
+     "pmids": [
+      "32555608"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "NECTIN4"
+     ],
+     "pmid": "32555608",
+     "variant": "rs11265549",
+     "sentence": "Genotype AA is associated with increased likelihood of Pruritus when treated with methadone in people with Opioid-Related Disorders as compared to genotypes AG + GG."
+    }
+   ]
+  },
+  {
+   "drug": "pegaspargase",
+   "outcome": "hypersensitivity",
+   "question": "Which pharmacogenomic biomarkers predict pegaspargase-induced hypersensitivity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypersensitivity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-DQA1"
+     ],
+     "pmids": [
+      "33768542"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-DQB1"
+     ],
+     "pmids": [
+      "33768542"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-DRB1"
+     ],
+     "pmids": [
+      "33768542",
+      "34747637"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-DRB1"
+     ],
+     "pmid": "34747637",
+     "variant": "HLA-DRB1*16:02",
+     "sentence": "HLA-DRB1 *16:02 is associated with increased likelihood of Drug Hypersensitivity when treated with pegaspargase in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma."
+    },
+    {
+     "genes": [
+      "HLA-DQA1"
+     ],
+     "pmid": "33768542",
+     "variant": "HLA-DQA1*02:01",
+     "sentence": "HLA-DQA1 *02:01 is associated with increased risk of Hypersensitivity when treated with pegaspargase."
+    },
+    {
+     "genes": [
+      "HLA-DQB1"
+     ],
+     "pmid": "33768542",
+     "variant": "HLA-DQB1*02:02",
+     "sentence": "HLA-DQB1 *02:02 is associated with increased risk of Hypersensitivity when treated with pegaspargase."
+    },
+    {
+     "genes": [
+      "HLA-DRB1"
+     ],
+     "pmid": "33768542",
+     "variant": "HLA-DRB1*07:01",
+     "sentence": "HLA-DRB1 *07:01 is associated with increased risk of Hypersensitivity when treated with pegaspargase."
+    }
+   ]
+  },
+  {
+   "drug": "sorafenib",
+   "outcome": "dermatologic toxicity",
+   "question": "Which pharmacogenomic biomarkers predict sorafenib-induced dermatologic toxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "MAP2K6"
+     ],
+     "pmids": [
+      "35484400"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "MAP2K6"
+     ],
+     "pmid": "35484400",
+     "variant": "rs12948059",
+     "sentence": "Allele G is associated with increased risk of dermatologic toxicity when treated with sorafenib in people with Carcinoma, Renal Cell as compared to allele A."
+    }
+   ]
+  },
+  {
+   "drug": "sorafenib",
+   "outcome": "diarrhea",
+   "question": "Which pharmacogenomic biomarkers predict sorafenib-induced diarrhea, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "diarrhea",
+   "gold": [
+    {
+     "genes": [
+      "WWOX"
+     ],
+     "pmids": [
+      "35484400"
+     ]
+    },
+    {
+     "genes": [
+      "MAP2K6"
+     ],
+     "pmids": [
+      "35484400"
+     ]
+    },
+    {
+     "genes": [
+      "CDH13"
+     ],
+     "pmids": [
+      "35484400"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "WWOX"
+     ],
+     "pmid": "35484400",
+     "variant": "rs9927200",
+     "sentence": "Allele A is associated with increased risk of Diarrhea when treated with sorafenib in people with Carcinoma, Renal Cell as compared to allele C."
+    },
+    {
+     "genes": [
+      "MAP2K6"
+     ],
+     "pmid": "35484400",
+     "variant": "rs11651488",
+     "sentence": "Allele C is associated with increased risk of Diarrhea when treated with sorafenib in people with Carcinoma, Renal Cell as compared to allele T."
+    },
+    {
+     "genes": [
+      "CDH13"
+     ],
+     "pmid": "35484400",
+     "variant": "rs17682789",
+     "sentence": "Allele C is associated with decreased risk of Diarrhea when treated with sorafenib in people with Carcinoma, Renal Cell as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "sorafenib",
+   "outcome": "hypertension",
+   "question": "Which pharmacogenomic biomarkers predict sorafenib-induced hypertension, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypertension",
+   "gold": [
+    {
+     "genes": [
+      "PRKCE"
+     ],
+     "pmids": [
+      "35484400"
+     ]
+    },
+    {
+     "genes": [
+      "ADAMTS18"
+     ],
+     "pmids": [
+      "35484400"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "PRKCE"
+     ],
+     "pmid": "35484400",
+     "variant": "rs11125039",
+     "sentence": "Allele G is associated with increased risk of Hypertension when treated with sorafenib in people with Carcinoma, Renal Cell as compared to allele A."
+    },
+    {
+     "genes": [
+      "ADAMTS18"
+     ],
+     "pmid": "35484400",
+     "variant": "rs1346563",
+     "sentence": "Allele A is associated with increased risk of Hypertension when treated with sorafenib in people with Carcinoma, Renal Cell as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "tamoxifen",
+   "outcome": "dizziness",
+   "question": "Which pharmacogenomic biomarkers predict tamoxifen-induced dizziness, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "dizziness",
+   "gold": [
+    {
+     "genes": [
+      "SLCO1A2"
+     ],
+     "pmids": [
+      "36373739"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "SLCO1A2"
+     ],
+     "pmid": "36373739",
+     "variant": "rs10841795",
+     "sentence": "Genotypes AG + GG is associated with decreased severity of Dizziness when treated with tamoxifen in women with Breast Neoplasms as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "vincristine",
+   "outcome": "peripheral neuropathy",
+   "question": "Which pharmacogenomic biomarkers predict vincristine-induced peripheral neuropathy, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neuropathy",
+   "gold": [
+    {
+     "genes": [
+      "NDRG1"
+     ],
+     "pmids": [
+      "35884569"
+     ]
+    },
+    {
+     "genes": [
+      "GARS1"
+     ],
+     "pmids": [
+      "35884569"
+     ]
+    },
+    {
+     "genes": [
+      "FGD4"
+     ],
+     "pmids": [
+      "35884569"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "NDRG1"
+     ],
+     "pmid": "35884569",
+     "variant": "rs2272653",
+     "sentence": "Allele G is associated with increased severity of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma, Hodgkin Disease, Rhabdomyosarcoma, Medulloblastoma or Glioma as compared to allele A."
+    },
+    {
+     "genes": [
+      "GARS1"
+     ],
+     "pmid": "35884569",
+     "variant": "rs1049402",
+     "sentence": "Allele G is associated with increased severity of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma, Hodgkin Disease, Rhabdomyosarcoma, Medulloblastoma or Glioma as compared to allele C."
+    },
+    {
+     "genes": [
+      "FGD4"
+     ],
+     "pmid": "35884569",
+     "variant": "rs12823621",
+     "sentence": "Allele A is associated with increased severity of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma, Hodgkin Disease, Rhabdomyosarcoma, Medulloblastoma or Glioma as compared to allele G."
+    }
+   ]
+  }
+ ],
+ "eligible_not_chosen": []
+}

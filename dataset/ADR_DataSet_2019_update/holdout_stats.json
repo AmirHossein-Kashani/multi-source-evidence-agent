@@ -1,0 +1,42 @@
+{
+ "task": "update",
+ "cutoff": "2019-12-31",
+ "gold_until": "2022-12-31",
+ "source_tables": "/scratch/kashi77/AMG-RAG-copy2/dataset/ADR_DataSet_2019",
+ "questions": 17,
+ "negative_items": 35,
+ "negative_publications": 22,
+ "later_positive_items": 15,
+ "first_negative_pairs_label_set_back": [
+  "ABCG2 + apixaban",
+  "CCND1 + methotrexate",
+  "CES1 + oseltamivir",
+  "FPGS + methotrexate",
+  "PEAR1 + aspirin",
+  "SLC22A1 + morphine",
+  "SLC28A2 + methotrexate"
+ ],
+ "relationship_rows_of_these_pairs_by_old_label": {
+  "ABCG2 + apixaban: ambiguous": 2,
+  "SLC22A1 + morphine: ambiguous": 2,
+  "CCND1 + methotrexate: ambiguous": 2,
+  "CES1 + oseltamivir: ambiguous": 2,
+  "FPGS + methotrexate: ambiguous": 2,
+  "SLC28A2 + methotrexate: ambiguous": 2,
+  "PEAR1 + aspirin: ambiguous": 2
+ },
+ "funnel": {
+  "later toxicity annotations, positive and significant": 368,
+  "pos: gene instances on a known pair": 97,
+  "later toxicity annotations, negative": 270,
+  "neg: dropped, drug absent from the old tables": 12,
+  "pos: dropped, combination, regimen or drug class": 144,
+  "neg: gene instances on a known pair": 75,
+  "pos: gene dropped, no positive annotation up to the cut-off (not a known pair)": 66,
+  "pos: dropped, no specific adverse reaction named": 33,
+  "neg: dropped, combination, regimen or drug class": 105,
+  "neg: dropped, no specific adverse reaction named": 42,
+  "neg: gene dropped, no positive annotation up to the cut-off (not a known pair)": 37,
+  "pos: dropped, drug absent from the old tables": 17
+ }
+}

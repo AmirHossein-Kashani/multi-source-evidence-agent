@@ -1,0 +1,22 @@
+{
+ "pairs": 148,
+ "publications": 130,
+ "questions": 35,
+ "points": 351,
+ "positive": 190,
+ "negative": 161,
+ "pairs_left_out_by_exclude": 264,
+ "sets": [
+  "dev=results/holdout/v2_dev/iter.jsonl,results/holdout/v2_dev/single.jsonl,results/holdout/v2_dev/plainrag.jsonl",
+  "update_dev=results/holdout/v3_update_dev/iter.jsonl,results/holdout/v3_update_dev/single.jsonl,results/holdout/v3_update_dev/plainrag.jsonl"
+ ],
+ "exclude": [
+  "results/holdout/v2_test/iter.jsonl",
+  "results/holdout/v2_test/single.jsonl",
+  "results/holdout/v2_test/iter_nodate.jsonl",
+  "results/holdout/v2_test/plainrag.jsonl",
+  "results/holdout/v3_update_test/iter.jsonl",
+  "results/holdout/v3_update_test/single.jsonl",
+  "results/holdout/v3_update_test/plainrag.jsonl"
+ ]
+}

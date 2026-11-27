@@ -7,6 +7,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import List, Dict, Tuple, Optional, Any
 from dataclasses import dataclass, field
 import networkx as nx
@@ -71,6 +72,11 @@ try:
 except Exception as _e:
     MeshVocab = outcome_family = None
     PGX_PHENO_SYNONYMS = {}
+# Answer step, second candidate rule (docs/HOLDOUT_PLAN.md section 12).
+try:
+    import candidate_rule
+except Exception as _e:
+    candidate_rule = None
 try:
     from graph_paths import ClinPGxGraph, propose_for_question
 except Exception as _e:
@@ -211,6 +217,36 @@ class PubMedSearcher:
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key
         self.base_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+        # AMG_NCBI_MIN_INTERVAL: seconds between calls of THIS process. Raise it when several
+        # runner processes share the IP's allowance (3 processes -> 1.0).
+        self._MIN_INTERVAL = float(os.environ.get("AMG_NCBI_MIN_INTERVAL", "") or self._MIN_INTERVAL)
+        # AMG_PUBMED_SORT: esearch order. Empty = PubMed's default (most recent first), which
+        # every run so far used; "relevance" = PubMed's Best Match.
+        self.sort = os.environ.get("AMG_PUBMED_SORT", "").strip()
+        # AMG_PUBMED_AFTER=YYYY/MM/DD: two search lanes per query -- publications after this
+        # date (the date of the tables the system holds) and publications of any date -- merged
+        # alternately, the new lane first. PubMed takes one sort key per request, so a mix of
+        # date and relevance has to be made on this side. Empty = one lane, as before.
+        self.after = os.environ.get("AMG_PUBMED_AFTER", "").strip()
+        self.new_lane: set = set()               # PMIDs that the after-date lane returned
+        # AMG_FULLTEXT_CACHE_DIR: structured full texts (and "no open full text") are kept on
+        # disk, one file per PMID, shared by the conditions and jobs of an experiment. A
+        # publication then has the same text in every condition -- a download that fails in one
+        # run and succeeds in another would give the two runs different texts -- and is
+        # downloaded once. A failed download is never stored. Empty = no disk cache.
+        self.ft_dir = os.environ.get("AMG_FULLTEXT_CACHE_DIR", "").strip()
+        if self.ft_dir:
+            os.makedirs(self.ft_dir, exist_ok=True)
+        self._ft_error = False                   # a download of the current paper failed
+        # AMG_EUROPEPMC=0 skips the Europe PMC route. It gave none of the 614 full texts of the
+        # hold-out runs up to 2026-11-20 (all came from PMC), and when the service is slow every
+        # publication without a PMC text waits 20-30 s for its time-out. Default 1 = as before.
+        self.europepmc = os.environ.get("AMG_EUROPEPMC", "1") != "0"
+        # AMG_DIGEST_TABLES=1: the reading step also reads the tables of a PMC article. Every
+        # new download stores them; with the switch on, a text stored without them gets them
+        # from one more download (refresh_fulltext_tables.py does this ahead of a job).
+        self.want_tables = os.environ.get("AMG_DIGEST_TABLES", "0") == "1"
+        self._last_tables: Optional[List[dict]] = None
         self._last_call = 0.0
         self._article_cache: Dict[str, dict] = {}   # pmid -> detailed record
         self._fulltext_cache: Dict[str, Optional[dict]] = {}  # pmid -> fulltext record | None
@@ -223,8 +259,21 @@ class PubMedSearcher:
             time.sleep(wait)
         if self.api_key:
             params = {**params, "api_key": self.api_key}
-        resp = requests.get(url, params=params, timeout=20)
-        self._last_call = time.monotonic()
+        # A throttled or failed call (429 / 5xx / network) is retried after a pause: when runner
+        # processes share the allowance, a dropped search would silently lose its publications.
+        for attempt in range(4):
+            try:
+                resp = requests.get(url, params=params, timeout=20)
+                self._last_call = time.monotonic()
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    raise requests.HTTPError(f"HTTP {resp.status_code}", response=resp)
+                break
+            except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+                self._last_call = time.monotonic()
+                if attempt == 3:
+                    raise
+                print(f"[ncbi] {type(e).__name__} ({e}); retry {attempt + 1}/3")
+                time.sleep(2.0 * (attempt + 1))
         resp.raise_for_status()
         return resp
 
@@ -234,12 +283,29 @@ class PubMedSearcher:
         ck = (query, max_results)
         if ck in self._search_cache:
             return self._search_cache[ck]
-        try:
-            resp = self._get(f"{self.base_url}/esearch.fcgi",
-                             {"db": "pubmed", "term": query, "retmode": "xml",
-                              "retmax": max_results})
+
+        def esearch(term: str) -> List[str]:
+            params = {"db": "pubmed", "term": term, "retmode": "xml", "retmax": max_results}
+            if self.sort:
+                params["sort"] = self.sort
+            resp = self._get(f"{self.base_url}/esearch.fcgi", params)
             root = ET.fromstring(resp.text)
-            pmids = [e.text for e in root.findall(".//Id") if e.text]
+            return [e.text for e in root.findall(".//Id") if e.text]
+
+        try:
+            if self.after:
+                new = esearch(f'({query}) AND ("{self.after}"[dp] : "3000"[dp])')
+                self.new_lane.update(new)
+                old = esearch(query)
+                pmids, seen = [], set()
+                for k in range(max(len(new), len(old))):
+                    for lane in (new, old):
+                        if k < len(lane) and lane[k] not in seen:
+                            seen.add(lane[k])
+                            pmids.append(lane[k])
+                pmids = pmids[:max_results]
+            else:
+                pmids = esearch(query)
             self._search_cache[ck] = pmids
             return pmids
         except Exception as e:
@@ -310,6 +376,7 @@ class PubMedSearcher:
                     if pmc_num:
                         return f"PMC{pmc_num}"
         except Exception as e:
+            self._ft_error = True
             print(f"PubMed elink error for PMID {pmid}: {e}")
         return ""
 
@@ -335,6 +402,33 @@ class PubMedSearcher:
                 out.append({"text": text, "section": sec_of.get(id(p), "")})
         return out
 
+    @staticmethod
+    def _jats_tables(root) -> List[dict]:
+        """Tables of a JATS article as text: [{label, caption, header, rows, foot}].
+
+        _jats_paragraphs reads <p> elements only, so a result that a publication gives only as
+        a table row -- the usual place of per-variant results, null results above all -- never
+        reached the reading step. Tables can sit in the body or in <floats-group>, so the whole
+        article is searched. A table without <tr> elements (an image) is skipped. Cells of one
+        row are joined by " | "; row and column spans are not rebuilt."""
+        out = []
+        for tw in root.iter("table-wrap"):
+            head_ids = {id(tr) for th in tw.iter("thead") for tr in th.iter("tr")}
+            header, rows = [], []
+            for tr in tw.iter("tr"):
+                cells = [_xml_text(c) for c in tr if c.tag in ("td", "th")]
+                line = " | ".join(cells).strip()
+                if not line.replace("|", "").strip():
+                    continue
+                (header if id(tr) in head_ids else rows).append(line)
+            if not rows:
+                continue
+            out.append({"label": (tw.findtext("label") or "").strip(),
+                        "caption": _xml_text(tw.find("caption")),
+                        "header": header, "rows": rows,
+                        "foot": _xml_text(tw.find("table-wrap-foot"))})
+        return out
+
     def _europepmc_paragraphs(self, pmid: str) -> Tuple[List[dict], str]:
         """Europe PMC full text -> ([{text, section}], pmcid).
 
@@ -357,6 +451,9 @@ class PubMedSearcher:
             x.raise_for_status()
             return self._jats_paragraphs(ET.fromstring(x.text)), pmcid
         except Exception as e:
+            code = getattr(getattr(e, "response", None), "status_code", 0) or 0
+            if not 400 <= code < 500:            # time-out or server fault, not "no such text"
+                self._ft_error = True
             print(f"Europe PMC fetch error for PMID {pmid}: {e}")
             return [], ""
 
@@ -422,13 +519,27 @@ class PubMedSearcher:
         than being flattened into one blob. The enclosing <sec> title travels with each
         paragraph: findings live in Results/Discussion, and knowing that is what stops the
         digest from spending its budget on the Introduction."""
+        self._last_tables = None
         try:
             resp = self._get(f"{self.base_url}/efetch.fcgi",
                              {"db": "pmc", "id": pmcid, "retmode": "xml"})
-            return self._jats_paragraphs(ET.fromstring(resp.text))
+            root = ET.fromstring(resp.text)
+            self._last_tables = self._jats_tables(root)     # kept beside the paragraphs
+            return self._jats_paragraphs(root)
         except Exception as e:
+            self._ft_error = True
             print(f"PMC full-text fetch error for {pmcid}: {e}")
             return []
+
+    def _pmc_tables(self, pmcid: str) -> Optional[List[dict]]:
+        """Tables of a PMC article whose paragraphs are already on disk (None = download failed)."""
+        try:
+            resp = self._get(f"{self.base_url}/efetch.fcgi",
+                             {"db": "pmc", "id": pmcid, "retmode": "xml"})
+            return self._jats_tables(ET.fromstring(resp.text))
+        except Exception as e:
+            print(f"PMC table fetch error for {pmcid}: {e}")
+            return None
 
     def _pmc_xml_body(self, pmcid: str) -> str:
         """Full-text body from the PMC JATS XML (open-access articles only)."""
@@ -493,6 +604,26 @@ class PubMedSearcher:
         """
         if pmid in self._fulltext_cache:
             return self._fulltext_cache[pmid]
+        ft_path = os.path.join(self.ft_dir, f"{pmid}.json") if self.ft_dir else ""
+        if ft_path and os.path.exists(ft_path):
+            try:
+                with open(ft_path, encoding="utf-8") as f:
+                    stored = json.load(f).get("record")
+                if (stored and self.want_tables and "tables" not in stored
+                        and stored.get("via") == "pmc_xml" and stored.get("pmcid")):
+                    # A text stored before the tables were kept: add them (the paragraphs stay
+                    # as they are, so earlier runs still read the same text).
+                    tables = self._pmc_tables(stored["pmcid"])
+                    if tables is not None:
+                        stored["tables"] = tables
+                        self._write_ft(ft_path, pmid, stored)
+                if stored:
+                    stored["text"] = "\n".join(p["text"] for p in stored["paragraphs"])[:max_chars]
+                self._fulltext_cache[pmid] = stored
+                return stored
+            except Exception as e:                # unreadable file: download again
+                print(f"[fulltext cache] {ft_path}: {e}")
+        self._ft_error = False
         record, paras, via, pmcid = None, [], "", ""
 
         # 1. PubMed Central
@@ -501,7 +632,7 @@ class PubMedSearcher:
             paras, via = self._pmc_xml_paragraphs(pmcid), "pmc_xml"
 
         # 2. Europe PMC -- wider open corpus than PMC
-        if not paras:
+        if not paras and self.europepmc:
             paras, epmc_id = self._europepmc_paragraphs(pmid)
             if paras:
                 via, pmcid = "europepmc_xml", (epmc_id or pmcid)
@@ -527,8 +658,28 @@ class PubMedSearcher:
             text = "\n".join(p["text"] for p in paras)
             record = {"pmcid": pmcid, "via": via, "chars_total": len(text),
                       "text": text[:max_chars], "paragraphs": paras}
+            if via == "pmc_xml" and getattr(self, "_last_tables", None) is not None:
+                record["tables"] = self._last_tables
         self._fulltext_cache[pmid] = record
+        # Disk: the two XML routes (complete texts) and a clean "no open full text". Not the PDF
+        # routes (their text is cut at the caller's max_chars) and not a failed download.
+        if ft_path and ((record and via in ("pmc_xml", "europepmc_xml"))
+                        or (record is None and not self._ft_error)):
+            self._write_ft(ft_path, pmid, record)
         return record
+
+    @staticmethod
+    def _write_ft(ft_path: str, pmid: str, record: Optional[dict]) -> None:
+        """One full-text record (or a clean "no open full text") to the disk cache."""
+        try:
+            tmp = f"{ft_path}.{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"pmid": pmid, "record": (
+                    {k: record[k] for k in ("pmcid", "via", "chars_total", "paragraphs", "tables")
+                     if k in record} if record else None)}, f)
+            os.replace(tmp, ft_path)
+        except OSError as e:
+            print(f"[fulltext cache] write failed for {pmid}: {e}")
 
 class AMG_RAG_System:
     """Main AMG-RAG system for medical question answering"""
@@ -639,6 +790,79 @@ class AMG_RAG_System:
         # How many PubMed hits to take per generated topic phrase.
         self.open_per_phrase = int(os.environ.get("AMG_OPEN_PER_PHRASE", "2"))
         self.max_search_phrases = int(os.environ.get("AMG_MAX_SEARCH_PHRASES", "3"))
+        # Larger budgets (temporal hold-out). All default to the earlier behaviour.
+        #   AMG_PUBMED_PER_STAGE=K     each retrieval stage (question context, entity, reasoning)
+        #                              hands up to K publications to the READING stage instead of
+        #                              the built-in 3 / 2 / 2. The raw text placed in the stage's
+        #                              own prompt stays at the built-in count, so prompts keep
+        #                              their size ...
+        #   AMG_PUBMED_PROMPT_ITEMS=M  ... unless this raises it (plain RAG has no reading stage:
+        #                              the prompt is the only place a publication can be used).
+        #   AMG_ROUND_INTERLEAVE=1     a round's hits are ordered rank-1-of-every-query first, so
+        #                              a reading limit below the hit count cuts every query alike
+        #                              instead of dropping the last queries whole.
+        #   AMG_DIGEST_CONTEXT_CHARS=N cap on the digest block of the reasoning prompt; over it the
+        #                              block keeps every paper's finding and shortens the quotes.
+        self.pubmed_per_stage = int(os.environ.get("AMG_PUBMED_PER_STAGE", "0"))
+        self.pubmed_prompt_items = int(os.environ.get("AMG_PUBMED_PROMPT_ITEMS", "0"))
+        self.round_interleave = os.environ.get("AMG_ROUND_INTERLEAVE", "0") == "1"
+        self.digest_context_chars = int(os.environ.get("AMG_DIGEST_CONTEXT_CHARS", "0"))
+        # Second hold-out design (docs/HOLDOUT_PLAN.md). All default to the earlier behaviour.
+        #   AMG_LLM_WORKERS=W          the reading calls of one question (one per text part) and
+        #                              the pairwise relation calls go through W parallel workers;
+        #                              NCBI downloads stay sequential. Inputs and result order
+        #                              are those of the sequential run.
+        #   AMG_DIGEST_MAX_GENES=N     genes one publication may report (was fixed at 8).
+        #   AMG_LEDGER_CANDIDATES=K    the answer's candidate list is the K most confident
+        #                              ledger candidates (a fixed rule) instead of the model's
+        #                              own selection; the model's list is kept beside it.
+        #   AMG_TRACE_BLOCK=B          the base reading limit is spent B publications at a time
+        #                              and the ledger is recorded after each block (and after
+        #                              each search round): result["ledger_trace"].
+        #   AMG_READ_BUDGET_FILE=path  {question id: {"publications": P, "queries": S}} from the
+        #                              iterative run. A run without rounds then issues S queries
+        #                              in its one pass (the extra ones written before any
+        #                              reading) and reads exactly P publications.
+        self.llm_workers = max(1, int(os.environ.get("AMG_LLM_WORKERS", "1")))
+        self.digest_max_genes = int(os.environ.get("AMG_DIGEST_MAX_GENES", "8"))
+        # Reading step, second version (docs/HOLDOUT_PLAN.md section 11). Defaults = as before.
+        #   AMG_DIGEST_TABLES=1        the tables of a PMC article are read too: rows in parts,
+        #                              each part under the table's label, caption and header
+        #   AMG_DIGEST_TABLE_PARTS=N   at most N table parts per publication (the most
+        #                              finding-dense ones), so one long table cannot take
+        #                              every reading call of the publication
+        #   AMG_DIGEST_PROMPT=v2       one finding per gene (associated / not_associated, this
+        #                              study / earlier work) instead of two gene lists; every
+        #                              gene of a list or a table row is asked for, null results
+        #                              included. Star and HLA alleles are split from the symbol.
+        self.digest_tables = os.environ.get("AMG_DIGEST_TABLES", "0") == "1"
+        self.digest_table_parts = int(os.environ.get("AMG_DIGEST_TABLE_PARTS", "6"))
+        self.digest_prompt = (os.environ.get("AMG_DIGEST_PROMPT", "") or "v1").strip().lower()
+        self.ledger_candidates = int(os.environ.get("AMG_LEDGER_CANDIDATES", "0"))
+        # Answer step, second candidate rule (docs/HOLDOUT_PLAN.md section 12; candidate_rule.py).
+        #   AMG_CANDIDATE_RULE=question   of the ledger candidates the list keeps those with a
+        #                                 supporting publication on the outcome of the question
+        #                                 (endpoint or title), drops the ones rated very low,
+        #                                 and puts the main findings (gene in title or
+        #                                 abstract) first; K = AMG_LEDGER_CANDIDATES as before.
+        #                                 Default "confidence" = the K most confident.
+        self.candidate_rule = (os.environ.get("AMG_CANDIDATE_RULE", "") or "confidence").strip().lower()
+        #   AMG_OUTCOME_MATCH=model       "on the outcome of the question" is judged by the model
+        #                                 (one call per ten supporting publications: endpoint
+        #                                 and title against the question) instead of by shared
+        #                                 outcome words; a publication without a readable
+        #                                 judgement falls back to the words. Default "words".
+        self.outcome_match = (os.environ.get("AMG_OUTCOME_MATCH", "") or "words").strip().lower()
+        self.trace_block = int(os.environ.get("AMG_TRACE_BLOCK", "0"))
+        self.read_budget: Dict[str, dict] = {}
+        _bf = os.environ.get("AMG_READ_BUDGET_FILE", "").strip()
+        if _bf:
+            with open(_bf, encoding="utf-8") as f:
+                self.read_budget = {str(k): v for k, v in json.load(f).items()}
+            print(f"[budget] {len(self.read_budget)} per-question budgets from {_bf}")
+        self._budget: Optional[dict] = None       # the current question's entry, if any
+        self.ledger_trace: List[dict] = []
+        self._n_text_parts = 0                    # reading calls made for the current question
 
         # Phase 5: upgrade PubMed abstracts to full text (PMC JATS XML, OA-PDF fallback)
         # at the reasoning stage. AMG_FULLTEXT_MAX_CHARS caps how much of each article
@@ -751,6 +975,8 @@ class AMG_RAG_System:
                       "proposed_via", "edge", "match", "pub_types"):
                 if it.get(k):
                     entry[k] = it[k]
+            if "qrank" in it:
+                entry["qrank"] = it["qrank"]
             self.evidence_log.append(entry)
         refs = ", ".join(str(it.get("ref")) for it in items)
         print(f"[evidence] stage={stage} -> {len(items)} item(s): {refs}")
@@ -1003,9 +1229,10 @@ class AMG_RAG_System:
         if meta:
             rec.update({k: meta[k] for k in ("provenance", "edge") if meta.get(k)})
         self.combo_stats.append(rec)
-        for d in hits:
+        for i, d in enumerate(hits):
             d["via"] = f"combo{len(used)}:{' + '.join(used)}"
             d["combo_arity"] = len(used)
+            d["qrank"] = i                       # position in this query's result list
             if meta:
                 d["proposed_via"] = meta.get("provenance", "")
                 d["edge"] = meta.get("edge", "")
@@ -1150,15 +1377,20 @@ class AMG_RAG_System:
                                          "pubmed_open", "pharmgkb+pubmed_combo", "pubmed_combo",
                                          "pharmgkb+pubmed_free", "pubmed_free")
                       or (self.kb_source != "pharmgkb" and self.use_external_sources))
+        # pub_k publications are retrieved and logged (the reading stage draws on the log);
+        # prompt_k of them are returned for this stage's prompt. Both equal max_results unless
+        # AMG_PUBMED_PER_STAGE / AMG_PUBMED_PROMPT_ITEMS raise them.
+        prompt_k = max(max_results, self.pubmed_prompt_items)
+        pub_k = max(max_results, self.pubmed_per_stage, prompt_k)
         if use_pubmed and self.free_search:
             # Phase 10: the model authored both the arity and the query string.
-            pub_items = self._free_pubmed_search(query, items, stage, max_results)
+            pub_items = self._free_pubmed_search(query, items, stage, pub_k)
         elif use_pubmed and self.combo_search:
             # Phases 8/9: graph-related terms searched together as one conjunctive query.
-            pub_items = self._combo_pubmed_search(query, items, stage, max_results)
+            pub_items = self._combo_pubmed_search(query, items, stage, pub_k)
         elif use_pubmed and self.open_search:
             # Phases 6/7: topics chosen by the LLM from question + retrieved graph evidence.
-            pub_items = self._open_pubmed_search(query, items, stage, max_results)
+            pub_items = self._open_pubmed_search(query, items, stage, pub_k)
         elif use_pubmed:
             pub_items: List[dict] = []
             cited_pmids = []
@@ -1167,12 +1399,12 @@ class AMG_RAG_System:
                     if p not in cited_pmids:
                         cited_pmids.append(p)
             if cited_pmids:
-                pub_items = self.pubmed.fetch_by_pmids(cited_pmids[:max_results])
+                pub_items = self.pubmed.fetch_by_pmids(cited_pmids[:pub_k])
                 for d in pub_items:
                     d["via"] = "clinpgx_citation"
-            if len(pub_items) < max_results:
+            if len(pub_items) < pub_k:
                 have = {d["pmid"] for d in pub_items}
-                extra = self.pubmed.search_detailed(query, max_results - len(pub_items))
+                extra = self.pubmed.search_detailed(query, pub_k - len(pub_items))
                 pub_items += [d for d in extra if d["pmid"] not in have]
 
         if use_pubmed:
@@ -1187,7 +1419,8 @@ class AMG_RAG_System:
                                   "ref": f"PMID:{d['pmid']}/{ft['pmcid']}"})
                         d["text"] = (f"[PMID {d['pmid']} | {ft['pmcid']} full text via "
                                      f"{ft['via']}] {d['title']} :: {ft['text']}")
-            items.extend(pub_items)
+            self._log_evidence(stage, query, items + pub_items)
+            return items + pub_items[:prompt_k]
 
         self._log_evidence(stage, query, items)
         return items
@@ -1864,6 +2097,77 @@ class AMG_RAG_System:
             partial_variables={"format_instructions": digest_parser.get_format_instructions()}
         ) | self.llm | digest_parser
 
+        if self.digest_prompt == "v2":
+            # Second version of the reading call (docs/HOLDOUT_PLAN.md section 11). The first
+            # version asked for two gene lists and lost three kinds of findings on the
+            # development slice: genes of an enumeration or a table beyond the best-known ones,
+            # genes with a null result, and genes that one part of an article supported and
+            # another part refuted (an earlier study cited in the introduction against the
+            # article's own result). Here every gene is one finding with its direction and
+            # with whose result it is; _digest_finish makes the two lists from the findings.
+            finding_schema = ResponseSchema(
+                name="gene_findings",
+                description=(
+                    "One object for EVERY gene for which this text reports a result on the drug "
+                    "effect in question: {\"gene\": official gene symbol, \"variant\": rs number "
+                    "or star allele or HLA allele or \"\", \"finding\": \"associated\" or "
+                    "\"not_associated\", \"basis\": \"this_study\" or \"earlier_work\"}. "
+                    "Example: [{\"gene\": \"ACYP2\", \"variant\": \"rs1872328\", \"finding\": "
+                    "\"associated\", \"basis\": \"this_study\"}, {\"gene\": \"GSTM1\", "
+                    "\"variant\": \"\", \"finding\": \"not_associated\", \"basis\": "
+                    "\"this_study\"}]. Empty list if the text reports no gene result."),
+                type="array")
+            v2_schemas = [s for s in digest_schemas
+                          if s.name not in ("genes_supported", "genes_refuted")]
+            v2_schemas.insert(3, finding_schema)
+            v2_parser = StructuredOutputParser.from_response_schemas(v2_schemas)
+            self.paper_digest_chain = PromptTemplate(
+                template="""You are reading one part of a scientific paper to answer a question.
+
+            Question: {question}
+
+            Paper: {title}
+
+            Numbered paragraphs (a paragraph that starts with "Table" holds rows of a table,
+            cells separated by "|", under the table's caption and header row):
+            {paragraphs}
+
+            Select ONLY the paragraph numbers that bear on the question, and summarise what they
+            establish. Ignore methods boilerplate, funding, and unrelated background. If none of
+            these paragraphs are relevant, return an empty list and an empty summary.
+
+            Also report what KIND of study this is, and list the GENE FINDINGS. A gene finding is
+            a gene, or a variant inside a gene, for which this text reports a result on the drug
+            effect in the question. Rules for the list:
+            - List EVERY such gene. When the text enumerates several (for example
+              "rs1872328 (ACYP2), rs2075252 (LRP2), rs2228001 (XPC)") or gives them as table
+              rows, each of them is one finding -- not only the best-known genes.
+            - A gene that was tested and showed NO significant association (a null result, a
+              p value above the study's threshold, a result that was not replicated) is a
+              finding too: record it with "finding": "not_associated". When the text says that
+              several genes were tested and names the ones that were significant, the other
+              tested genes it names are "not_associated".
+            - In a table, judge each row by its own p value or by the mark the table uses for
+              significance.
+            - "basis" is "this_study" for the paper's own result and "earlier_work" for a result
+              it only cites from other studies.
+            - Give the official gene symbol (for a microRNA its MIR symbol, for an HLA allele
+              the HLA gene) and put the allele or the rs number in "variant". A gene named
+              without any result belongs in no finding.
+
+            Then record the STUDY CONTEXT, which is what lets two disagreeing papers be
+            reconciled: who was studied (population), the disease or cancer type, the outcome
+            measured (endpoint), the dose or regimen, and the direction of the effect. Use
+            'unknown' for anything the text does not state -- do not guess.
+
+            Finally, name the DRUG(S) these paragraphs report on (not drugs mentioned only as
+            background), and say what KIND of gene evidence this is: inherited variants,
+            somatic mutations, expression levels, or protein biomarkers.
+            {format_instructions}""",
+                input_variables=["question", "title", "paragraphs"],
+                partial_variables={"format_instructions": v2_parser.get_format_instructions()}
+            ) | self.llm | v2_parser
+
     def build_knowledge_graph(self, question: str, options: Dict[str, str]) -> None:
         """Build a dynamic knowledge graph for the question with enhanced entity extraction"""
         
@@ -1983,8 +2287,26 @@ class AMG_RAG_System:
         self._seed_pgx_edges(question, options)
 
         # Extract relationships between the LLM-extracted entities (seeded ones excluded).
-        for i, entity1 in enumerate(entity_list):
-            for entity2 in entity_list[i+1:]:
+        pairs = [(e1, e2) for i, e1 in enumerate(entity_list) for e2 in entity_list[i+1:]]
+        # AMG_LLM_WORKERS > 1: the pair calls are independent (each reads two descriptions that
+        # this loop does not change), so they run through the worker pool; the results are
+        # applied to the graph afterwards in the pair order of the sequential loop.
+        pre: Dict[tuple, Any] = {}
+        if self.llm_workers > 1 and len(pairs) > 1:
+            rel_ctx = f"{question}\n\nOptions: {options_text}\n\nSearch Results: {context}"
+
+            def _pair_call(pair):
+                try:
+                    return self.relation_extractor.invoke({
+                        "entity1": pair[0], "desc1": self.kg.entities[pair[0]].description,
+                        "entity2": pair[1], "desc2": self.kg.entities[pair[1]].description,
+                        "context": rel_ctx})
+                except Exception as e:
+                    return e
+            with ThreadPoolExecutor(max_workers=self.llm_workers) as ex:
+                pre = dict(zip(pairs, ex.map(_pair_call, pairs)))
+        for entity1, entity2 in pairs:
+            if True:
                 try:
                     # Get descriptions
                     desc1 = self.kg.entities[entity1].description
@@ -1994,13 +2316,18 @@ class AMG_RAG_System:
                     relationship_context = f"{question}\n\nOptions: {options_text}\n\nSearch Results: {context}"
                     
                     # Extract relationships with bidirectional analysis
-                    relation_result = self.relation_extractor.invoke({
-                        "entity1": entity1,
-                        "desc1": desc1,
-                        "entity2": entity2,
-                        "desc2": desc2,
-                        "context": relationship_context
-                    })
+                    if (entity1, entity2) in pre:
+                        relation_result = pre[(entity1, entity2)]
+                        if isinstance(relation_result, Exception):
+                            raise relation_result
+                    else:
+                        relation_result = self.relation_extractor.invoke({
+                            "entity1": entity1,
+                            "desc1": desc1,
+                            "entity2": entity2,
+                            "desc2": desc2,
+                            "context": relationship_context
+                        })
                     
                     # Process relationships from the structured JSON response
                     relationships = relation_result.get("relationships", [])
@@ -2187,9 +2514,18 @@ class AMG_RAG_System:
             if pmid not in best or rank < best[pmid]["_rank"]:
                 best[pmid] = {"pmid": pmid, "title": e.get("title", ""), "ref": e.get("ref"),
                               "via": e.get("via", ""), "_rank": rank,
+                              "_q": min(e.get("qrank", 0), (best.get(pmid) or {}).get("_q", 10 ** 6)),
                               "proposed_via": e.get("proposed_via", ""), "edge": e.get("edge", "")}
-            elif e.get("proposed_via") and not best[pmid].get("proposed_via"):
-                best[pmid]["proposed_via"], best[pmid]["edge"] = e["proposed_via"], e.get("edge", "")
+            else:
+                best[pmid]["_q"] = min(best[pmid]["_q"], e.get("qrank", 0))
+                if e.get("proposed_via") and not best[pmid].get("proposed_via"):
+                    best[pmid]["proposed_via"], best[pmid]["edge"] = e["proposed_via"], e.get("edge", "")
+        if self._budget and self.search_rounds <= 0 and not self.path_discovery:
+            # Single pass at a budget: the question- and reasoning-stage hits first (the same
+            # publications the iterative run reads before its rounds), then the best-ranked
+            # result of every other query, then the second-ranked, ... -- so the budget is
+            # spread over all first-pass queries instead of ending inside the entity stages.
+            return sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] == 2 else 0))
         return sorted(best.values(), key=lambda d: d["_rank"])
 
     @staticmethod
@@ -2218,7 +2554,19 @@ class AMG_RAG_System:
         """Read one paper and return the paragraphs that matter, with citable indices.
 
         Full text is read in batches so long articles are covered without blowing the serving
-        model's context window; abstract-only papers are digested as a single batch."""
+        model's context window; abstract-only papers are digested as a single batch.
+        Three steps, so that _digest_papers can run the model calls of many papers in parallel:
+        _digest_prepare (downloads, batching), _digest_call (one model call per batch),
+        _digest_finish (merge the batch results)."""
+        job = self._digest_prepare(question, paper)
+        if job is None:
+            return None
+        self._n_text_parts += len(job["batches"])
+        return self._digest_finish(job, [self._digest_call(question, job, b)
+                                         for b in job["batches"]])
+
+    def _digest_prepare(self, question: str, paper: dict) -> Optional[dict]:
+        """Download one paper and cut it into the text parts that will be read (no model call)."""
         pmid = paper["pmid"]
         art = (self.pubmed.fetch_by_pmids([pmid]) or [{}])[0]
         pub_types = art.get("pub_types") or []
@@ -2234,15 +2582,6 @@ class AMG_RAG_System:
                 return None
             paras, source, ref = ([{"text": abstract, "section": "Abstract"}],
                                   "abstract", f"PMID:{pmid}")
-
-        # Batch the paragraphs so each prompt stays small.
-        batches, cur, cur_len = [], [], 0
-        for i, para in enumerate(paras):
-            if cur and cur_len + len(para["text"]) > self.digest_batch_chars:
-                batches.append(cur); cur, cur_len = [], 0
-            cur.append((i, para)); cur_len += len(para["text"])
-        if cur:
-            batches.append(cur)
 
         # A long article cannot be sent to the model in full, so the batches are ranked and the
         # most promising ones read first. Ranking by question-keyword density (the first
@@ -2267,7 +2606,8 @@ class AMG_RAG_System:
             s += 1.0 * sum(low.count(t) for t in q_terms)               # still topic-aware
             # section prior: findings live in results/discussion, not the introduction
             sec = (section or "").lower()
-            if any(k in sec for k in ("result", "discussion", "conclusion", "finding")):
+            if (any(k in sec for k in ("result", "discussion", "conclusion", "finding"))
+                    or (self.digest_tables and sec == "table")):
                 s += 8.0
             elif "abstract" in sec:
                 s += 4.0
@@ -2283,6 +2623,29 @@ class AMG_RAG_System:
                 s -= 5.0
             return s
 
+        # AMG_DIGEST_TABLES: the tables follow the paragraphs as further text parts. A long
+        # table gives many parts; the most finding-dense AMG_DIGEST_TABLE_PARTS are kept.
+        n_tables = n_table_parts = 0
+        if self.digest_tables and source != "abstract" and ft.get("tables"):
+            parts = self._table_parts(ft["tables"])
+            n_tables = len(ft["tables"])
+            if len(parts) > self.digest_table_parts:
+                keep = sorted(range(len(parts)), reverse=True,
+                              key=lambda i: _para_score(parts[i]["text"], "Table")
+                              )[:self.digest_table_parts]
+                parts = [parts[i] for i in sorted(keep)]
+            n_table_parts = len(parts)
+            paras = list(paras) + parts
+
+        # Batch the paragraphs so each prompt stays small.
+        batches, cur, cur_len = [], [], 0
+        for i, para in enumerate(paras):
+            if cur and cur_len + len(para["text"]) > self.digest_batch_chars:
+                batches.append(cur); cur, cur_len = [], 0
+            cur.append((i, para)); cur_len += len(para["text"])
+        if cur:
+            batches.append(cur)
+
         def score(batch):
             return sum(_para_score(p["text"], p.get("section", "")) for _, p in batch)
 
@@ -2294,19 +2657,127 @@ class AMG_RAG_System:
                   f"batches ({len(paras)} paragraphs; top batch from {top_secs}) "
                   f"-- capped by AMG_DIGEST_MAX_BATCHES")
 
+        return {"paper": paper, "pmid": pmid, "ref": ref, "source": source, "paras": paras,
+                "pub_types": pub_types, "batches": ranked[:covered], "covered": covered,
+                "batches_total": len(batches), "n_tables": n_tables,
+                "n_table_parts": n_table_parts}
+
+    def _table_parts(self, tables: List[dict]) -> List[dict]:
+        """Tables as text parts for the reading step: the rows in chunks that fit one reading
+        call, each chunk under the table's label, caption and header row (and its footnote,
+        which is where a table explains its significance marks)."""
+        parts = []
+        room = max(800, self.digest_batch_chars - 100)
+        for t in tables:
+            top = f"{t.get('label') or 'Table'}. {t.get('caption') or ''}".strip()[:300]
+            header = " || ".join(t.get("header") or [])[:400]
+            if header:
+                top += "\n" + header
+            foot = (t.get("foot") or "")[:300]
+            fixed = len(top) + len(foot) + 2
+            cur, n = [], fixed
+            for row in t.get("rows") or []:
+                row = row[:500]
+                if cur and n + len(row) + 1 > room:
+                    parts.append({"text": "\n".join([top] + cur + ([foot] if foot else [])),
+                                  "section": "Table"})
+                    cur, n = [], fixed
+                cur.append(row); n += len(row) + 1
+            if cur:
+                parts.append({"text": "\n".join([top] + cur + ([foot] if foot else [])),
+                              "section": "Table"})
+        return parts
+
+    _HLA_GENE = re.compile(r"^(?:(HLA-(?:DRB[1-9]|DQA1|DQB1|DPA1|DPB1|DRA|[A-G]))"
+                           r"|(DRB[1-9]|DQA1|DQB1|DPA1|DPB1))[\s\*\-:]*(\d.*)?$", re.I)
+    _GENE_SEP = re.compile(r"\s*(?:/|,|;|&|\band\b|\bor\b)\s*", re.I)
+    # a second name in one string must look like a symbol, not like a variant ("G2677T",
+    # "Tyr129Ser", "Ser129"): two letters first, no amino-acid position
+    _GENE_STRICT = re.compile(
+        r"^(?!(?:ALA|ARG|ASN|ASP|CYS|GLN|GLU|GLY|HIS|ILE|LEU|LYS|MET|PHE|PRO|SER|THR|TRP|TYR|VAL)\d)"
+        r"(?:HLA-[A-Z0-9]+|MIR\d+[A-Z]?\d?|[A-Z]{2}[A-Z0-9]{1,10})$")
+
+    @classmethod
+    def _split_gene(cls, raw: str) -> Tuple[str, str]:
+        """("HLA-B*15:02") -> ("HLA-B", "*15:02"); ("CYP2C9*2") -> ("CYP2C9", "*2");
+        ("miR-146a") -> ("MIR146A", ""). The first reading call glued the allele to the symbol
+        ("HLA-B1502", "CYP2C92"), which made a second gene of it. '' = not a gene symbol."""
+        s = re.sub(r"\(.*?\)", " ", str(raw or "")).strip()
+        s = s.split(",")[0].split(";")[0].strip()
+        allele = ""
+        m = cls._HLA_GENE.match(s.replace(" ", ""))
+        if m:                                   # "DRB1*04:04" without the prefix is HLA-DRB1
+            s, allele = m.group(1) or "HLA-" + m.group(2), ("*" + m.group(3).lstrip("*") if m.group(3) else "")
+        elif "*" in s:
+            s, rest = s.split("*", 1)
+            allele = "*" + rest.strip()
+        s = s.split()[0] if s.split() else ""
+        g = re.sub(r"[^A-Za-z0-9\-]", "", s).upper().strip("-")
+        mir = re.match(r"^(?:HSA-)?MIR-?(\d+[A-Z]?)(?:-?(\d))?(?:-[35]P)?$", g)
+        if mir:
+            g = "MIR" + mir.group(1) + (mir.group(2) or "")
+        if not (2 <= len(g) <= 15) or re.match(r"^(RS|SS)\d+$", g) or not re.search(r"[A-Z]", g):
+            return "", ""
+        return g, allele[:30]
+
+    @classmethod
+    def _split_genes(cls, raw: str) -> List[Tuple[str, str]]:
+        """One entry per gene of a name that holds several ("DRD2/ANKK1", "GSTM1 and GSTT1").
+        Without this the two symbols became one name that is no gene ("PON1CYP2C19" on the
+        development set). A name after the first counts only when it has the shape of a
+        symbol, so that "CYP2C19*2/*3" and "ABCB1 C3435T/G2677T" stay one gene. A symbol that
+        stands only in brackets ("rs1045642 (ABCB1)") is taken from there."""
+        text = str(raw or "")
+        out: List[Tuple[str, str]] = []
+        for n, piece in enumerate(cls._GENE_SEP.split(re.sub(r"\(.*?\)", " ", text))):
+            g, allele = cls._split_gene(piece)
+            if g and (n == 0 or cls._GENE_STRICT.match(g)) and g not in [x[0] for x in out]:
+                out.append((g, allele))
+        if not out:
+            for inner in re.findall(r"\((.*?)\)", text):
+                g, allele = cls._split_gene(inner)
+                if g and cls._GENE_STRICT.match(g):
+                    return [(g, allele)]
+        return out
+
+    def _digest_call(self, question: str, job: dict, batch: list) -> Optional[dict]:
+        """One reading call: the model marks the relevant paragraphs of one text part."""
+        numbered = "\n".join(f"[{i}] {p['text']}" for i, p in batch)
+        try:
+            return self.paper_digest_chain.invoke({
+                "question": question[:800], "title": job["paper"].get("title", "")[:200],
+                "paragraphs": numbered})
+        except Exception as e:
+            print(f"[digest] {job['ref']} batch failed: {e}")
+            return None
+
+    def _digest_finish(self, job: dict, results: List[Optional[dict]]) -> Optional[dict]:
+        """Merge the per-part results of one paper into its digest record."""
+        paper, pmid, ref, source = job["paper"], job["pmid"], job["ref"], job["source"]
+        paras, pub_types, covered = job["paras"], job["pub_types"], job["covered"]
         picked, notes = [], []
         study_types, sup_genes, ref_genes = [], [], []
         drugs_studied, kinds = [], []
+        findings: List[dict] = []            # reading call v2: one entry per gene result
         ctx_fields: Dict[str, str] = {}      # population / cancer_type / endpoint / dose / direction
-        for batch in ranked[:covered]:
-            numbered = "\n".join(f"[{i}] {p['text']}" for i, p in batch)
-            try:
-                res = self.paper_digest_chain.invoke({
-                    "question": question[:800], "title": paper.get("title", "")[:200],
-                    "paragraphs": numbered})
-            except Exception as e:
-                print(f"[digest] {ref} batch failed: {e}")
+        for batch, res in zip(job["batches"], results):
+            if res is None:
                 continue
+            for f in (res.get("gene_findings") or []):
+                if not isinstance(f, dict):
+                    continue
+                word = str(f.get("finding") or "").strip().lower().replace(" ", "_")
+                neg = word.startswith(("not", "no_", "non", "null")) or word in ("no", "none")
+                if not neg and not word.startswith("assoc"):
+                    continue                     # neither direction stated: no claim
+                basis = str(f.get("basis") or "").strip().lower()
+                for g, allele in self._split_genes(f.get("gene")):
+                    findings.append({
+                        "gene": g, "variant": (str(f.get("variant") or "").strip() or allele)[:40],
+                        "finding": "not_associated" if neg else "associated",
+                        "basis": ("earlier_work" if any(k in basis for k in ("earlier", "prior", "cited"))
+                                  else "this_study"),
+                        "part": batch[0][0]})
             idxs = res.get("relevant_paragraphs") or []
             summary = (res.get("summary") or "").strip()
             valid = {i for i, _ in batch}
@@ -2341,7 +2812,20 @@ class AMG_RAG_System:
             if kind and kind != "unknown":
                 kinds.append(kind)
 
-        if not picked and not notes:
+        if findings:
+            # One direction per gene and publication: the publication's own results decide
+            # (associated when any of its variants is), a result cited from earlier work
+            # counts only for a gene without an own result. Genes with an own result first,
+            # so the AMG_DIGEST_MAX_GENES cut drops cited genes before own ones.
+            by_gene: Dict[str, List[dict]] = {}
+            for f in findings:
+                by_gene.setdefault(f["gene"], []).append(f)
+            order = sorted(by_gene, key=lambda g: all(f["basis"] != "this_study" for f in by_gene[g]))
+            sup_genes, ref_genes = [], []
+            for g in order:
+                own = [f for f in by_gene[g] if f["basis"] == "this_study"] or by_gene[g]
+                (sup_genes if any(f["finding"] == "associated" for f in own) else ref_genes).append(g)
+        if not picked and not notes and not findings:
             return None
         # Study type: the design PubMed itself indexed wins; otherwise the majority over the
         # chunks read (ties broken by rank). "Strongest chunk wins" let a cohort study that
@@ -2357,17 +2841,26 @@ class AMG_RAG_System:
         else:
             study_type = voted
         kind = (_Counter(kinds).most_common(1)[0][0] if kinds else "unknown")
+        extra = {}
+        if self.digest_tables:
+            extra.update(n_tables=job.get("n_tables", 0), n_table_parts=job.get("n_table_parts", 0),
+                         table_parts_read=sum(1 for b in job["batches"] for _, p in b
+                                              if p.get("section") == "Table"))
+        if self.digest_prompt == "v2":
+            extra["gene_findings"] = findings[:4 * max(1, self.digest_max_genes)]
         return {
+            **extra,
             "ref": ref, "pmid": pmid, "title": paper.get("title", ""),
             "source": source, "via": paper.get("via", ""),
             "proposed_via": paper.get("proposed_via", ""), "edge": paper.get("edge", ""),
-            "n_paragraphs": len(paras), "batches_read": covered, "batches_total": len(batches),
+            "n_paragraphs": len(paras), "batches_read": covered,
+            "batches_total": job["batches_total"],
             "study_type": study_type,
             "study_type_llm": voted, "pub_types": pub_types[:6],
             "drugs_studied": drugs_studied[:6],
             "evidence_kind": kind,
-            "genes_supported": sup_genes[:8],
-            "genes_refuted": ref_genes[:8],
+            "genes_supported": sup_genes[:self.digest_max_genes],
+            "genes_refuted": ref_genes[:self.digest_max_genes],
             # Study context, used by the contradiction layer to tell a real disagreement from
             # two studies that simply examined different populations, doses or endpoints.
             "population": ctx_fields.get("population", ""),
@@ -2394,8 +2887,36 @@ class AMG_RAG_System:
         if new:
             print(f"[digest] reading {len(new)} new paper(s) for this question "
                   f"({len(self._digest_cache)} already read)")
-        for paper in new:
-            d = self._digest_one_paper(question, paper)
+        if self.llm_workers > 1 and new:
+            # Downloads first, one after the other (NCBI's request rate); then every reading
+            # call of every paper through the worker pool; then the merge, in paper order.
+            t_dl = time.monotonic()
+            jobs = [self._digest_prepare(question, paper) for paper in new]
+            t_dl = time.monotonic() - t_dl
+            tasks = [(ji, bi) for ji, job in enumerate(jobs) if job
+                     for bi in range(len(job["batches"]))]
+            t0 = time.monotonic()
+            with ThreadPoolExecutor(max_workers=self.llm_workers) as ex:
+                outs = list(ex.map(
+                    lambda t: self._digest_call(question, jobs[t[0]], jobs[t[0]]["batches"][t[1]]),
+                    tasks))
+            print(f"[digest] {len(tasks)} reading call(s) through {self.llm_workers} workers "
+                  f"in {time.monotonic() - t0:.0f} s (downloads before them: {t_dl:.0f} s)")
+            by_job: Dict[int, list] = {}
+            for (ji, _), res in zip(tasks, outs):
+                by_job.setdefault(ji, []).append(res)
+            digests = [self._digest_finish(job, by_job.get(ji, [])) if job else None
+                       for ji, job in enumerate(jobs)]
+            self._n_text_parts += len(tasks)
+        else:
+            digests, t0, n0 = [], time.monotonic(), self._n_text_parts
+            for paper in new:
+                d = self._digest_one_paper(question, paper)
+                digests.append(d)
+            if new and self.trace_block > 0:
+                print(f"[digest] {self._n_text_parts - n0} reading call(s) one after the other, "
+                      f"with the downloads, in {time.monotonic() - t0:.0f} s")
+        for paper, d in zip(new, digests):
             self._digest_cache[paper["pmid"]] = d          # None = read, nothing relevant
             if d:
                 print(f"[digest] {d['ref']}: {len(d['paragraphs'])} relevant paragraph(s) "
@@ -2408,15 +2929,30 @@ class AMG_RAG_System:
                 self.paper_digests.append(d)
         if not self.paper_digests:
             return ""
-        blocks = []
-        for d in self.paper_digests:
-            lines = [f"[{d['ref']}] {d['title']}"]
-            if d["summary"]:
-                lines.append(f"  Finding: {d['summary']}")
-            for p in d["paragraphs"][:3]:
-                lines.append(f"  ({p['ref']}) {p['text'][:400]}")
-            blocks.append("\n".join(lines))
-        return "\n\n".join(blocks)
+
+        def render(n_par: int, par_chars: int) -> str:
+            blocks = []
+            for d in self.paper_digests:
+                lines = [f"[{d['ref']}] {d['title']}"]
+                if d["summary"]:
+                    lines.append(f"  Finding: {d['summary']}")
+                for p in d["paragraphs"][:n_par]:
+                    lines.append(f"  ({p['ref']}) {p['text'][:par_chars]}")
+                blocks.append("\n".join(lines))
+            return "\n\n".join(blocks)
+
+        text = render(3, 400)
+        cap = self.digest_context_chars
+        if cap and len(text) > cap:
+            # Many papers: keep every paper's finding, shorten the quoted paragraphs first.
+            for n_par, par_chars in ((1, 300), (0, 0)):
+                text = render(n_par, par_chars)
+                if len(text) <= cap:
+                    break
+            print(f"[digest] digest block shortened to {min(len(text), cap)} chars "
+                  f"for {len(self.paper_digests)} paper(s) (AMG_DIGEST_CONTEXT_CHARS)")
+            text = text[:cap]
+        return text
 
     def _build_gene_ledger(self, question: str) -> str:
         """Aggregate every claim into a per-gene ledger with contradictions and confidence.
@@ -2549,6 +3085,145 @@ class AMG_RAG_System:
                 _Counter(c["status"] for c in self.contradiction_cards).items()))
         return digest_context, ledger_context, cards_context
 
+    def _trace(self, step: str) -> None:
+        """Record the ledger as it stands (AMG_TRACE_BLOCK): what a given amount of searching
+        and reading has found so far."""
+        if self.trace_block <= 0:
+            return
+        self.ledger_trace.append({
+            "step": step, "publications": len(self._digest_cache),
+            "text_parts": self._n_text_parts, "queries": len(self.combo_stats),
+            "genes": [[e["gene"], round(float(e["confidence"]), 3), bool(e.get("candidate"))]
+                      for e in self.gene_ledger]})
+
+    def _assess_base(self, question: str) -> Tuple[str, str, str]:
+        """The assessment of the base retrieval. With AMG_TRACE_BLOCK=B the reading limit is
+        spent B publications at a time and the ledger is recorded after each block; the papers
+        read, their order and the final state are those of a single call."""
+        limit = self.digest_max_papers
+        if not (self.trace_block > 0 and self.paper_digest and limit > self.trace_block):
+            out = self._assess_evidence(question)
+            self._trace("base")
+            return out
+        left, k, out = limit, 0, ("", "", "")
+        try:
+            while left > 0:
+                before = len(self._digest_cache)
+                self.digest_max_papers = min(self.trace_block, left)
+                out = self._assess_evidence(question)
+                got = len(self._digest_cache) - before
+                k += 1
+                self._trace(f"block{k}")
+                left -= got
+                if got < self.digest_max_papers:        # the pool is used up
+                    break
+        finally:
+            self.digest_max_papers = limit
+        return out
+
+    def _extra_groups(self, question: str, n: int) -> List[List[str]]:
+        """n more search groups for the single pass, written BEFORE anything is read: the
+        model sees the question, the graph relations and the curated rows, plus the groups
+        already issued (to avoid repeats). Short of n, fixed generic groups fill the rest."""
+        norm = lambda terms: tuple(sorted(t.lower() for t in terms))
+        issued = [list(r.get("terms") or []) for r in self.combo_stats]
+        seen = {norm(t) for t in issued}
+        groups: List[List[str]] = []
+        rows = self.pgx.search_detailed(question, max_results=8) if self._pgx_enabled() else []
+        ctx = "\n".join(it["text"] for it in rows if it.get("text"))[:1500] or "None yet."
+        for _ in range(3):
+            need = n - len(groups)
+            if need <= 0:
+                break
+            avoid = "; ".join(" + ".join(g) for g in issued + groups)[-1500:]
+            try:
+                res = self.combo_query_chain.invoke({
+                    "question": question[:1200], "relations": self._graph_relation_context(),
+                    "context": (ctx + "\n\nSearch groups already issued -- write DIFFERENT "
+                                "ones (other genes, other mechanisms, other study types):\n" + avoid),
+                    "max_queries": min(need + 2, 12), "max_terms": self.combo_max_terms})
+            except Exception as e:
+                print(f"[budget] extra-query generation error: {e}")
+                break
+            got = 0
+            for g in (res.get("combined_queries", []) or []):
+                if isinstance(g, dict):
+                    g = g.get("query") or g.get("terms") or g.get("group") or ""
+                parts = [str(x) for x in g] if isinstance(g, list) else str(g).split("+")
+                terms = list(dict.fromkeys(t for t in (self._clean_phrase(x) for x in parts) if t))
+                terms = terms[:self.combo_max_terms]
+                if len(terms) >= 2 and norm(terms) not in seen and len(groups) < n:
+                    seen.add(norm(terms)); groups.append(terms); got += 1
+            if not got:
+                break
+        if len(groups) < n:
+            drug, outcome = self._question_terms(question)
+            anchors = [t for t in (drug, outcome) if t]
+            for w in ("pharmacogenetics", "polymorphism", "genetic variant", "genotype",
+                      "genome-wide association study", "HLA", "single nucleotide polymorphism",
+                      "germline variant", "susceptibility", "allele", "haplotype", "risk factor"):
+                for terms in (anchors + [w], anchors[:1] + [w]):
+                    if len(terms) >= 2 and norm(terms) not in seen and len(groups) < n:
+                        seen.add(norm(terms)); groups.append(terms)
+        return groups
+
+    def _spend_first_pass_budget(self, question: str) -> None:
+        """Single pass at the budget the iterative run used for this question
+        (AMG_READ_BUDGET_FILE): the same number of search queries, all issued before any
+        reading, and exactly the same number of publications to read. When the hits are too
+        few, lower-ranked results of the same queries are taken until the count is reached."""
+        want_q = int(self._budget.get("queries", 0))
+        want_p = int(self._budget.get("publications", 0))
+
+        def interleave(lists: List[List[dict]], skip: set) -> List[dict]:
+            out = []
+            for k in range(max((len(h) for h in lists), default=0)):
+                for h in lists:
+                    if k < len(h) and h[k]["pmid"] not in skip:
+                        skip.add(h[k]["pmid"]); out.append(h[k])
+            return out
+
+        pool = {d["pmid"] for d in self._papers_for_digest()}
+        # A query that matches nothing is relaxed by one term and can then repeat an issued
+        # one; the budget counts DISTINCT queries, so such a repeat is replaced. Three tries left
+        # the development run 1.6% short of the target (666 of 677 queries), hence six.
+        for _ in range(6):
+            extra = want_q - self._distinct_queries()
+            if extra <= 0 or not self.combo_search:
+                break
+            groups = self._extra_groups(question, extra)
+            if not groups:
+                break
+            hits = [self._search_term_group(t, "first_pass_extra") for t in groups]
+            self._log_evidence("first_pass_extra", f"{len(groups)} extra first-pass queries",
+                               interleave(hits, pool))
+        for depth in (2, 4, 8):
+            if len(pool) >= want_p:
+                break
+            deeper = []
+            for rec in list(self.combo_stats):
+                term = " AND ".join(rec.get("terms") or [])
+                if not term:
+                    continue
+                hits = self.pubmed.search_detailed(term, max_results=self.open_per_phrase * depth)
+                for i, d in enumerate(hits):
+                    d["via"], d["qrank"] = f"deep{depth}:{term}", i
+                deeper.append(hits)
+            need = want_p - len(pool)
+            self._log_evidence("first_pass_deep", f"result lists x{depth}",
+                               interleave(deeper, set(pool))[:need])
+            pool = {d["pmid"] for d in self._papers_for_digest()}
+        self.digest_max_papers = want_p
+        print(f"[budget] single pass: {self._distinct_queries()} distinct queries (target {want_q}, "
+              f"{len(self.combo_stats)} issued), pool {len(pool)} publication(s), "
+              f"reading limit {want_p}")
+
+    def _distinct_queries(self) -> int:
+        """Search queries of this question that differ after back-off (a relaxed query can
+        repeat an issued one)."""
+        return len({tuple(sorted(str(t).lower() for t in (r.get("terms") or [])))
+                    for r in self.combo_stats})
+
     def _populate_queue(self, question: str, round_no: int) -> None:
         """Feed the edge queue: LLM-hypothesised gene edges from the graph, typed-path
         proposals (round 1 only), the ledger's groups with their statuses, and follow-up
@@ -2636,6 +3311,7 @@ class AMG_RAG_System:
                 print(f"[round {r}] nothing left to test")
                 break
             stage, before, items, issued = f"reasoning_r{r}", set(self._digest_cache), [], []
+            per_query: List[List[dict]] = []
             for e in chosen:
                 terms = e.last_terms or self.edge_queue.query_terms(e)
                 meta = {"provenance": e.provenance[-1], "edge": "|".join(e.key())}
@@ -2647,10 +3323,15 @@ class AMG_RAG_System:
                             d.update({"pmcid": ft["pmcid"], "ref": f"PMID:{d['pmid']}/{ft['pmcid']}",
                                       "via": "+".join(v for v in (d.get("via"), ft["via"]) if v)})
                 items += hits
+                per_query.append(hits)
                 issued.append({"edge": "|".join(e.key()), "provenance": e.provenance[-1],
                                "terms": terms, "hits": len(hits)})
+            if self.round_interleave:      # first hit of every query, then the second, ...
+                items = [h[k] for k in range(max((len(h) for h in per_query), default=0))
+                         for h in per_query if k < len(h)]
             self._log_evidence(stage, f"round {r}: {len(chosen)} edge queries", items)
             digest_context, ledger_context, cards_context = self._assess_evidence(question)
+            self._trace(f"round{r}")
             self.edge_queue.update_from_ledger(self.gene_ledger, self.contradiction_cards)
             new_pmids = set(self._digest_cache) - before
             new_strong = [p for p in new_pmids
@@ -2712,7 +3393,9 @@ class AMG_RAG_System:
 
         # Paper-digest stage: read each retrieved paper, keep the paragraphs that bear on the
         # question, and reason over those instead of raw article text.
-        digest_context, ledger_context, cards_context = self._assess_evidence(question)
+        if self._budget and self.search_rounds <= 0 and not self.path_discovery:
+            self._spend_first_pass_budget(question)
+        digest_context, ledger_context, cards_context = self._assess_base(question)
         # Phase 15: targeted search rounds driven by the edge queue (path proposals, follow-ups
         # from the cards), each followed by a fresh assessment.
         if self.search_rounds > 0 or self.path_discovery:
@@ -2779,7 +3462,7 @@ class AMG_RAG_System:
                 "evidence": evidence
             })
             answer_text = answer_result.get("answer", "") or ""
-            return {
+            out = {
                 "answer": answer_text,
                 "diagnosis": answer_result.get("diagnosis", "") or "",
                 "drugs": answer_result.get("drugs", []) or [],
@@ -2790,11 +3473,12 @@ class AMG_RAG_System:
                 "graph_context": graph_context,
                 "search_context": search_context
             }
+            return self._ledger_candidate_rule(out)
         except Exception as e:
             # 8B models often wrap JSON in prose; try to salvage the free-text reply.
             print(f"Open answer generation error: {e}")
             salvaged = self._salvage_open_answer(reasoning, question)
-            return {
+            return self._ledger_candidate_rule({
                 "answer": salvaged,
                 "diagnosis": "",
                 "drugs": [],
@@ -2803,7 +3487,73 @@ class AMG_RAG_System:
                 "graph_context": graph_context,
                 "search_context": search_context,
                 "error": str(e)
-            }
+            })
+
+    def _ledger_candidate_rule(self, out: Dict[str, Any]) -> Dict[str, Any]:
+        """AMG_LEDGER_CANDIDATES=K: the answer's candidate list is the K most confident ledger
+        candidates (the ledger is sorted by confidence), a fixed rule instead of the model's
+        own selection. The model's list and text are kept as *_model."""
+        if self.ledger_candidates <= 0 or not self.evidence_ledger_on:
+            return out
+        top = list(dict.fromkeys(e["gene"] for e in self.gene_ledger
+                                 if e.get("candidate")))[:self.ledger_candidates]
+        sentence = (" Candidate genes from the literature that the curated tables do not hold "
+                    "for this drug (evidence ledger, most confident first; they need "
+                    "verification): ")
+        if self.candidate_rule == "question" and candidate_rule is not None:
+            top, trace = self._question_candidates()
+            out["candidate_trace"] = trace
+            sentence = candidate_rule.RULE_SENTENCE
+        text = out.get("answer", "") or ""
+        out["candidate_genes_model"] = out.get("candidate_genes", [])
+        out["answer_model"] = text
+        out["candidate_genes"] = top
+        if top and text.strip() and text != self._salvage_open_answer("", ""):
+            out["answer"] = text.rstrip() + sentence + ", ".join(top) + "."
+        return out
+
+    def _question_candidates(self) -> Tuple[List[str], dict]:
+        """AMG_CANDIDATE_RULE=question: candidate_rule.rank_candidates on the ledger of the
+        current question, with the outcome words of the question and the stored abstracts."""
+        question = getattr(self, "_current_question", "") or ""
+        ents = self.pgx.extract_entities(question) if self._pgx_enabled() else {}
+        vocab = getattr(self, "vocab", None)
+        syns = [s for p in ents.get("phenotypes") or [] for s in (vocab.synonyms(p) if vocab else [])]
+        q_words = candidate_rule.question_outcome_words(question, ents.get("drugs") or [], syns)
+
+        def abstract_of(pmid: str) -> str:
+            art = self.pubmed._article_cache.get(pmid) or {}
+            return f"{art.get('title', '')} \n {art.get('abstract', '')}".strip()
+
+        judged = None
+        if self.outcome_match == "model":
+            judged = self._judge_outcomes(question, candidate_rule.candidate_publications(
+                self.gene_ledger, self.paper_digests))
+        return candidate_rule.rank_candidates(self.gene_ledger, self.paper_digests, q_words,
+                                              abstract_of, k=self.ledger_candidates, judged=judged)
+
+    def _judge_outcomes(self, question: str, pubs: List[dict]) -> Dict[str, bool]:
+        """AMG_OUTCOME_MATCH=model: for each publication ({pmid, endpoint, title}) the model's
+        judgement whether the study measured the outcome of the question. Batches of
+        candidate_rule.JUDGE_BATCH through the worker pool; a failed call gives no judgement."""
+        batches = [pubs[i:i + candidate_rule.JUDGE_BATCH]
+                   for i in range(0, len(pubs), candidate_rule.JUDGE_BATCH)]
+
+        def one(batch: List[dict]) -> Dict[str, bool]:
+            try:
+                reply = self.llm.invoke(candidate_rule.judge_prompt(question, batch))
+                return candidate_rule.parse_judgement(getattr(reply, "content", reply), batch)
+            except Exception as e:
+                print(f"[candidates] outcome judgement failed for {len(batch)} publications: {e}")
+                return {}
+        out: Dict[str, bool] = {}
+        if batches:
+            with ThreadPoolExecutor(max_workers=max(1, getattr(self, "llm_workers", 1))) as ex:
+                for res in ex.map(one, batches):
+                    out.update(res)
+            print(f"[candidates] outcome judged for {len(out)} of {len(pubs)} publications: "
+                  f"{sum(out.values())} on the question")
+        return out
 
     @staticmethod
     def _salvage_open_answer(reasoning: str, question: str) -> str:
@@ -2833,13 +3583,19 @@ class AMG_RAG_System:
         self._digest_cache = {}
         if EdgeQueue is not None:
             self.edge_queue = EdgeQueue()
+        self.ledger_trace, self._n_text_parts = [], 0
+        self._budget = self.read_budget.get(str(question_data.get("id")))
+        base_limit = self.digest_max_papers
 
         # Step 1: build KG from the question alone (no options)
         self.build_knowledge_graph(question, {})
         print(f"Graph has {len(self.kg.entities)} entities and {len(self.kg.relations)} relations")
 
         # Step 2: reason and produce a free-text answer
-        result = self.reason_open_with_graph(question)
+        try:
+            result = self.reason_open_with_graph(question)
+        finally:
+            self.digest_max_papers = base_limit      # a per-question budget may have changed it
 
         # Metadata
         result["id"] = question_data.get("id")
@@ -2862,6 +3618,18 @@ class AMG_RAG_System:
         result["edge_queue"] = self.edge_queue.summary() if self.edge_queue is not None else []
         result["search_rounds"] = list(self.rounds)
         result["off_drug_claims"] = list(self.off_drug_claims)
+        # What the question cost: publications handed to the reading stage, reading calls
+        # (text parts), search queries issued -- the numbers a matched comparison needs.
+        result["read_counts"] = {"publications": len(self._digest_cache),
+                                 "text_parts": self._n_text_parts,
+                                 "queries": len(self.combo_stats),
+                                 "queries_distinct": self._distinct_queries(),
+                                 "new_lane": sum(1 for p in self._digest_cache
+                                                 if p in self.pubmed.new_lane)}
+        # Every publication handed to the reading stage, in reading order; `paper_digests`
+        # holds only those in which relevant text was found.
+        result["read_pmids"] = [str(p) for p in self._digest_cache]
+        result["ledger_trace"] = list(self.ledger_trace)
         return result
 
     def answer_question(self, question_data: Dict[str, Any]) -> Dict[str, Any]:

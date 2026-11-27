@@ -1,0 +1,112 @@
+{
+ "0": {
+  "publications": 45,
+  "queries": 34,
+  "text_parts": 152
+ },
+ "1": {
+  "publications": 48,
+  "queries": 34,
+  "text_parts": 234
+ },
+ "2": {
+  "publications": 39,
+  "queries": 31,
+  "text_parts": 224
+ },
+ "3": {
+  "publications": 29,
+  "queries": 30,
+  "text_parts": 190
+ },
+ "4": {
+  "publications": 48,
+  "queries": 32,
+  "text_parts": 214
+ },
+ "5": {
+  "publications": 38,
+  "queries": 31,
+  "text_parts": 196
+ },
+ "6": {
+  "publications": 32,
+  "queries": 19,
+  "text_parts": 183
+ },
+ "7": {
+  "publications": 36,
+  "queries": 29,
+  "text_parts": 159
+ },
+ "8": {
+  "publications": 48,
+  "queries": 31,
+  "text_parts": 248
+ },
+ "9": {
+  "publications": 48,
+  "queries": 33,
+  "text_parts": 305
+ },
+ "10": {
+  "publications": 48,
+  "queries": 33,
+  "text_parts": 268
+ },
+ "11": {
+  "publications": 48,
+  "queries": 33,
+  "text_parts": 199
+ },
+ "12": {
+  "publications": 48,
+  "queries": 33,
+  "text_parts": 190
+ },
+ "13": {
+  "publications": 43,
+  "queries": 34,
+  "text_parts": 179
+ },
+ "14": {
+  "publications": 48,
+  "queries": 31,
+  "text_parts": 216
+ },
+ "15": {
+  "publications": 43,
+  "queries": 30,
+  "text_parts": 232
+ },
+ "16": {
+  "publications": 17,
+  "queries": 29,
+  "text_parts": 50
+ },
+ "17": {
+  "publications": 36,
+  "queries": 26,
+  "text_parts": 297
+ },
+ "18": {
+  "publications": 48,
+  "queries": 30,
+  "text_parts": 259
+ },
+ "19": {
+  "publications": 48,
+  "queries": 31,
+  "text_parts": 331
+ },
+ "20": {
+  "publications": 48,
+  "queries": 29,
+  "text_parts": 262
+ },
+ "21": {
+  "publications": 44,
+  "queries": 34,
+  "text_parts": 193
+ }
+}

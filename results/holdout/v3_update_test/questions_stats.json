@@ -1,0 +1,42 @@
+{
+ "task": "update",
+ "cutoff": "2022-12-31",
+ "gold_until": "",
+ "source_tables": "/scratch/kashi77/AMG-RAG-copy2/dataset/ADR_DataSet_2022",
+ "questions": 29,
+ "negative_items": 41,
+ "negative_publications": 28,
+ "later_positive_items": 37,
+ "first_negative_pairs_label_set_back": [
+  "ARHGAP28 + pegaspargase",
+  "BDKRB2 + enalapril",
+  "CYP3A5 + apixaban",
+  "FTO + mercaptopurine",
+  "PTPN22 + methotrexate",
+  "RAVER2 + methotrexate",
+  "SPATA9 + methotrexate"
+ ],
+ "relationship_rows_of_these_pairs_by_old_label": {
+  "ARHGAP28 + pegaspargase: ambiguous": 2,
+  "CYP3A5 + apixaban: ambiguous": 2,
+  "BDKRB2 + enalapril: ambiguous": 2,
+  "SPATA9 + methotrexate: ambiguous": 2,
+  "RAVER2 + methotrexate: ambiguous": 2,
+  "PTPN22 + methotrexate: ambiguous": 2,
+  "FTO + mercaptopurine: ambiguous": 2
+ },
+ "funnel": {
+  "later toxicity annotations, positive and significant": 673,
+  "pos: dropped, drug absent from the old tables": 44,
+  "later toxicity annotations, negative": 149,
+  "neg: dropped, combination, regimen or drug class": 50,
+  "pos: dropped, no specific adverse reaction named": 39,
+  "pos: dropped, combination, regimen or drug class": 288,
+  "pos: gene instances on a known pair": 203,
+  "neg: gene instances on a known pair": 46,
+  "pos: gene dropped, no positive annotation up to the cut-off (not a known pair)": 100,
+  "neg: dropped, no specific adverse reaction named": 29,
+  "neg: dropped, drug absent from the old tables": 10,
+  "neg: gene dropped, no positive annotation up to the cut-off (not a known pair)": 14
+ }
+}

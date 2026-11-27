@@ -1,0 +1,390 @@
+## Reading benchmark `dataset/reading_bench/dev.jsonl`
+
+148 of 148 pairs have a row from every reader; 130 publications, 351 points.
+
+| reader | points (positive / negative) | right (R1) | positive as supported | negative as refuted | wrong direction | both sides | not listed (glued spelling) | agreement among listed |
+|---|---|---|---|---|---|---|---|---|
+| v1 | 351 (190 / 161) | 125 (36%) | 90/190 (47%) | 35/161 (22%) | 8 | 44 | 174 (13) | 125/133 (94%) |
+| tables | 351 (190 / 161) | 132 (38%) | 89/190 (47%) | 43/161 (27%) | 10 | 41 | 168 (11) | 132/142 (93%) |
+| prompt | 351 (190 / 161) | 209 (60%) | 144/190 (76%) | 65/161 (40%) | 17 | 0 | 125 (0) | 209/226 (92%) |
+| v2 | 351 (190 / 161) | 215 (61%) | 145/190 (76%) | 70/161 (43%) | 18 | 0 | 118 (0) | 215/233 (92%) |
+
+| reader | pairs with a digest | of them full text | reading calls | table parts read | genes listed per pair | listed genes that ClinPGx annotates in the publication | refuted genes listed per pair |
+|---|---|---|---|---|---|---|---|
+| v1 | 124/148 | 60 | 719 | 0 | 3.1 | 189/461 (41%) | 1.5 |
+| tables | 123/148 | 60 | 752 | 189 | 3.9 | 197/572 (34%) | 2.3 |
+| prompt | 145/148 | 61 | 750 | 0 | 2.9 | 242/433 (56%) | 0.9 |
+| v2 | 145/148 | 61 | 785 | 192 | 3.3 | 247/487 (51%) | 1.3 |
+
+### Difference to `v1` (paired cluster bootstrap over publications, B = 5000)
+
+| reader | measure | reader | reference | difference | 95% interval | p |
+|---|---|---|---|---|---|---|
+| tables | right | 0.376 | 0.356 | +0.020 | [-0.014, +0.058] | 0.292 |
+| tables | positive as supported | 0.468 | 0.474 | -0.005 | [-0.055, +0.041] | 0.937 |
+| tables | negative as refuted | 0.267 | 0.217 | +0.050 | [+0.000, +0.131] | 0.090 |
+| tables | agreement among listed | 0.930 | 0.940 | -0.010 | [-0.037, +0.006] | 0.578 |
+| prompt | right | 0.595 | 0.356 | +0.239 | [+0.156, +0.341] | 0.000 |
+| prompt | positive as supported | 0.758 | 0.474 | +0.284 | [+0.185, +0.393] | 0.000 |
+| prompt | negative as refuted | 0.404 | 0.217 | +0.186 | [+0.067, +0.364] | 0.000 |
+| prompt | agreement among listed | 0.925 | 0.940 | -0.015 | [-0.081, +0.064] | 0.660 |
+| v2 | right | 0.613 | 0.356 | +0.256 | [+0.179, +0.349] | 0.000 |
+| v2 | positive as supported | 0.763 | 0.474 | +0.289 | [+0.191, +0.397] | 0.000 |
+| v2 | negative as refuted | 0.435 | 0.217 | +0.217 | [+0.109, +0.381] | 0.000 |
+| v2 | agreement among listed | 0.923 | 0.940 | -0.017 | [-0.085, +0.065] | 0.649 |
+
+### Points
+
+| set | question | PMID | gene | ClinPGx | v1 | tables | prompt | v2 |
+|---|---|---|---|---|---|---|---|---|
+| dev | 0 | 29193002 | CYCSP5 | pos | none | none | none | none |
+| dev | 0 | 29193002 | NOTCH4 | pos | none | none | none | none |
+| dev | 1 | 18595682 | FCER1A | neg | none | none | none | none |
+| dev | 1 | 18595682 | FCER1G | pos | none | none | sup | sup |
+| dev | 1 | 18727619 | ACE | pos | sup | sup | sup | sup |
+| dev | 1 | 19019667 | ADORA1 | pos | none | none | sup | sup |
+| dev | 1 | 19448967 | IL1B | pos | none | none | sup | sup |
+| dev | 1 | 20513247 | FSIP1 | pos | both | both | sup | sup |
+| dev | 1 | 20824505 | AGT | pos | sup | sup | sup | sup |
+| dev | 1 | 21072201 | CEP68 | pos | both | both | sup | sup |
+| dev | 1 | 34864618 | EYA1 | pos | sup | sup | sup | sup |
+| dev | 2 | 20168265 | HTR3A | pos | none | none | sup | sup |
+| dev | 2 | 22722500 | ABCB1 | pos | none | none | sup | none |
+| dev | 2 | 22722500 | ANKK1 | neg | none | none | none | none |
+| dev | 2 | 22722500 | CYP2D6 | neg | none | none | none | ref |
+| dev | 2 | 22722500 | HRH1 | neg | none | none | none | none |
+| dev | 2 | 34083506 | ELAVL2 | pos | sup | sup | sup | sup |
+| dev | 2 | 34083506 | TRAC | pos | sup | sup | sup | sup |
+| dev | 2 | 34083506 | TRAT1 | pos | sup | sup | sup | sup |
+| dev | 2 | 35710824 | HLA-DRB1 | pos | sup | sup | sup | sup |
+| dev | 2 | 40048458 | ABCB1 | pos | ref | ref | sup | sup |
+| dev | 2 | 40048458 | CYP1A2 | pos | both | both | sup | sup |
+| dev | 2 | 40048458 | CYP2C19 | pos | both | both | sup | sup |
+| dev | 2 | 40048458 | CYP2D6 | pos | ref | ref | sup | sup |
+| dev | 2 | 40048458 | DRD4 | pos | none | none | sup | sup |
+| dev | 2 | 40048458 | UGT1A1 | pos | ref | ref | sup | sup |
+| dev | 2 | 40048458 | UGT1A4 | pos | ref | ref | sup | sup |
+| dev | 3 | 33846298 | HLA-DQB1 | pos | sup | sup | sup | sup |
+| dev | 3 | 34083506 | ELAVL2 | pos | sup | sup | sup | sup |
+| dev | 3 | 34083506 | TRAC | pos | sup | sup | sup | sup |
+| dev | 3 | 34083506 | TRAT1 | pos | sup | sup | sup | sup |
+| dev | 3 | 35710824 | HLA-DRB1 | pos | sup | sup | sup | sup |
+| dev | 3 | 41136382 | CYP1A1 | pos | sup | sup | sup | sup |
+| dev | 3 | 41136382 | UGT2B10 | pos | sup | sup | sup | sup |
+| dev | 3 | 41136382 | UGT2B7 | pos | none | sup | sup | sup |
+| dev | 4 | 24533712 | ADH1C | pos | none | none | none | none |
+| dev | 4 | 24533712 | ERCC5 | neg | none | none | none | none |
+| dev | 4 | 24533712 | MUTYH | pos | none | none | none | none |
+| dev | 4 | 24533712 | NQO1 | neg | none | none | none | none |
+| dev | 4 | 24533712 | TPMT | pos | none | none | none | none |
+| dev | 4 | 35606478 | ALDH1A1 | pos | sup | sup | sup | sup |
+| dev | 4 | 35606478 | CYP2B6 | neg | ref | ref | ref | ref |
+| dev | 4 | 35606478 | CYP2C9 | neg | ref | ref | none | none |
+| dev | 5 | 23873118 | ADRA2A | neg | both | both | sup | sup |
+| dev | 6 | 26531821 | ABCB1 | pos | none | none | sup | sup |
+| dev | 6 | 34616002 | NOS1AP | pos | sup | sup | sup | sup |
+| dev | 7 | 23172109 | CYP2A6 | neg | none | none | none | none |
+| dev | 7 | 23172109 | CYP2B6 | pos | sup | sup | sup | sup |
+| dev | 7 | 23172109 | NR1I3 | pos | none | none | none | none |
+| dev | 7 | 23172109 | UGT2B7 | neg | none | none | none | none |
+| dev | 7 | 24477223 | CYP2A6 | neg | ref | ref | ref | ref |
+| dev | 7 | 24477223 | CYP2B6 | pos | sup | sup | sup | sup |
+| dev | 7 | 24477223 | CYP3A4 | neg | glued | glued | ref | ref |
+| dev | 7 | 24477223 | CYP3A5 | neg | glued | glued | ref | ref |
+| dev | 7 | 24819158 | IL10 | pos | sup | sup | sup | sup |
+| dev | 7 | 26774523 | ABCC9 | neg | none | none | none | none |
+| dev | 7 | 26774523 | CYP2A6 | neg | ref | ref | ref | ref |
+| dev | 7 | 26774523 | CYP2B6 | pos | sup | sup | sup | sup |
+| dev | 7 | 26774523 | HNF4A | pos | none | none | none | none |
+| dev | 7 | 26774523 | NR1I2 | neg | ref | ref | ref | ref |
+| dev | 7 | 26774523 | UGT2B7 | neg | ref | ref | ref | ref |
+| dev | 7 | 36226442 | HLA-C | pos | sup | sup | sup | sup |
+| dev | 7 | 36226442 | HLA-DRB1 | pos | sup | sup | ref | ref |
+| dev | 7 | 42337190 | CYP2A7P1 | pos | none | none | none | none |
+| dev | 7 | 42337190 | CYP2B6 | pos | sup | sup | sup | sup |
+| dev | 9 | 19132693 | CHRNA3 | pos | both | both | sup | sup |
+| dev | 9 | 19132693 | CHRNA5 | pos | both | both | sup | sup |
+| dev | 10 | 18565259 | TNFRSF1B | pos | none | none | sup | sup |
+| dev | 10 | 19005160 | FCGR3A | pos | none | none | none | none |
+| dev | 10 | 24253594 | IL6 | pos | none | none | sup | sup |
+| dev | 10 | 25823782 | FCGR3A | neg | none | none | ref | ref |
+| dev | 10 | 32024945 | HLA-B | pos | sup | sup | sup | sup |
+| dev | 10 | 32024945 | HLA-C | pos | sup | sup | sup | sup |
+| dev | 10 | 32024945 | HLA-DPB1 | pos | none | none | none | none |
+| dev | 10 | 32024945 | HLA-DQB1 | pos | none | none | none | none |
+| dev | 10 | 32024945 | HLA-DRB1 | pos | none | none | none | none |
+| dev | 11 | 20853551 | GSTM1 | neg | ref | ref | ref | ref |
+| dev | 11 | 20853551 | GSTT1 | neg | ref | ref | ref | ref |
+| dev | 11 | 22341855 | BACH1 | pos | sup | sup | sup | sup |
+| dev | 11 | 22341855 | MAFK | pos | sup | sup | sup | sup |
+| dev | 11 | 22341855 | NOS2 | pos | none | none | none | none |
+| dev | 11 | 22341855 | XPO1 | pos | none | none | none | none |
+| dev | 11 | 27597944 | HLA-DQA1 | neg | ref | ref | ref | ref |
+| dev | 11 | 27597944 | HLA-DQB1 | neg | ref | ref | ref | ref |
+| dev | 11 | 28389387 | CYP2B6 | pos | sup | sup | sup | sup |
+| dev | 11 | 33135175 | ASTN2 | pos | none | none | none | none |
+| dev | 11 | 33135175 | HLA-B | pos | sup | sup | sup | sup |
+| dev | 11 | 33135175 | NAT2 | pos | sup | sup | sup | sup |
+| dev | 11 | 37454203 | NAT2 | pos | sup | sup | sup | sup |
+| dev | 11 | 38930092 | HLA-A | pos | sup | sup | sup | sup |
+| dev | 11 | 38930092 | HLA-DPB1 | pos | sup | sup | sup | sup |
+| dev | 11 | 40237651 | CYP2B6 | pos | sup | sup | sup | sup |
+| dev | 11 | 40237651 | NAT2 | neg | none | none | none | none |
+| dev | 13 | 18685564 | ITPA | pos | both | both | sup | sup |
+| dev | 13 | 25217962 | HLA-DQA1 | pos | both | both | sup | sup |
+| dev | 13 | 25217962 | HLA-DRB1 | pos | both | both | sup | sup |
+| dev | 13 | 39688234 | NUDT15 | pos | sup | sup | sup | sup |
+| dev | 14 | 28418010 | ITPA | neg | none | none | none | none |
+| dev | 14 | 28418010 | MTHFR | neg | none | none | none | none |
+| dev | 14 | 28418010 | NUDT15 | pos | sup | sup | sup | sup |
+| dev | 14 | 28418010 | SLCO1B1 | neg | none | none | none | none |
+| dev | 14 | 28418010 | TPMT | neg | none | none | none | none |
+| dev | 15 | 16338275 | CYP2B6 | pos | none | none | sup | sup |
+| dev | 15 | 16338275 | CYP2C19 | neg | none | none | ref | ref |
+| dev | 15 | 16338275 | CYP2C9 | neg | none | none | ref | ref |
+| dev | 15 | 16583408 | DRD2 | neg | none | none | ref | ref |
+| dev | 15 | 21902501 | CYP3A4 | pos | sup | sup | sup | sup |
+| dev | 15 | 24230997 | ALDH5A1 | pos | none | none | sup | sup |
+| dev | 15 | 25456329 | ABCB1 | pos | ref | ref | ref | sup |
+| dev | 15 | 25456329 | CYP2B6 | pos | both | both | sup | sup |
+| dev | 15 | 25556837 | ABCB1 | neg | none | none | ref | ref |
+| dev | 15 | 25556837 | ANKK1 | neg | none | none | none | none |
+| dev | 15 | 25556837 | CYP2B6 | neg | none | none | ref | ref |
+| dev | 15 | 25556837 | CYP2C19 | neg | none | none | ref | ref |
+| dev | 15 | 25556837 | CYP3A5 | neg | none | none | ref | ref |
+| dev | 15 | 25556837 | DRD2 | neg | none | none | ref | ref |
+| dev | 15 | 25556837 | OPRM1 | neg | none | none | ref | ref |
+| dev | 15 | 30907440 | CYP2B6 | neg | none | none | sup | sup |
+| dev | 15 | 30907440 | CYP2D6 | neg | none | none | ref | ref |
+| dev | 15 | 33410778 | ABCB1 | neg | ref | ref | ref | ref |
+| dev | 15 | 33410778 | CYP2B6 | neg | ref | ref | ref | ref |
+| dev | 15 | 33410778 | CYP3A4 | neg | ref | ref | ref | ref |
+| dev | 15 | 38124280 | CYP2B6 | pos | none | none | sup | sup |
+| dev | 15 | 38993001 | ABCB1 | pos | none | none | sup | sup |
+| dev | 15 | 38993001 | CYP2B6 | pos | none | none | sup | sup |
+| dev | 15 | 40346879 | ABCB1 | neg | both | both | ref | ref |
+| dev | 15 | 40346879 | COMT | neg | both | both | ref | sup |
+| dev | 15 | 40346879 | OPRM1 | neg | both | both | ref | ref |
+| dev | 15 | 40346879 | SLC22A1 | neg | both | both | ref | ref |
+| dev | 17 | 22912756 | UGT1A9 | pos | both | both | sup | sup |
+| dev | 17 | 26830973 | ABCB1 | pos | sup | sup | sup | sup |
+| dev | 17 | 26830973 | KDR | pos | none | none | none | none |
+| dev | 17 | 26830973 | VEGFA | pos | none | none | none | none |
+| dev | 18 | 22912756 | UGT1A9 | pos | both | both | sup | sup |
+| dev | 18 | 26830973 | ABCB1 | pos | sup | both | sup | sup |
+| dev | 18 | 26830973 | KDR | pos | none | none | none | none |
+| dev | 18 | 26830973 | VEGFA | pos | none | none | none | none |
+| dev | 18 | 27533851 | SLCO1B1 | pos | sup | sup | sup | sup |
+| dev | 18 | 27533851 | UGT1A1 | pos | none | sup | ref | ref |
+| dev | 19 | 20630084 | KDR | pos | none | none | none | none |
+| dev | 19 | 22912756 | UGT1A9 | pos | both | both | sup | sup |
+| dev | 19 | 23237922 | ABCC2 | pos | none | none | sup | sup |
+| dev | 19 | 23237922 | CYP3A5 | neg | none | none | none | none |
+| dev | 19 | 23237922 | UGT1A1 | neg | none | none | none | none |
+| dev | 19 | 25816720 | HIF1A | pos | none | none | none | none |
+| dev | 19 | 25816720 | KDR | pos | none | none | none | none |
+| dev | 19 | 26830973 | ABCB1 | pos | sup | sup | sup | sup |
+| dev | 19 | 26830973 | KDR | pos | none | none | none | none |
+| dev | 19 | 26830973 | VEGFA | pos | none | none | none | none |
+| dev | 19 | 28289864 | ABCG2 | pos | none | none | sup | sup |
+| dev | 19 | 39864574 | KDR | pos | none | none | none | none |
+| dev | 20 | 15952058 | CYP2D6 | neg | none | none | ref | ref |
+| dev | 20 | 15952058 | UGT2B15 | neg | none | none | sup | sup |
+| dev | 20 | 27110128 | ABCC2 | pos | none | none | sup | sup |
+| dev | 20 | 36373739 | SLCO1A2 | pos | sup | sup | sup | sup |
+| dev | 20 | 36373739 | SLCO2B1 | pos | ref | ref | none | none |
+| dev | 20 | 40375591 | CYP2D6 | pos | sup | sup | ref | ref |
+| dev | 21 | 24614921 | AGO1 | neg | none | none | none | none |
+| dev | 21 | 24614921 | C5ORF22 | neg | none | none | none | none |
+| dev | 21 | 24614921 | CNOT1 | neg | none | none | none | none |
+| dev | 21 | 24614921 | DDX20 | neg | none | none | none | none |
+| dev | 21 | 24614921 | GEMIN4 | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR1206 | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR1307 | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR146A | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR2053 | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR300 | neg | none | none | sup | sup |
+| dev | 21 | 24614921 | MIR423 | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR449B | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR492 | neg | none | none | none | ref |
+| dev | 21 | 24614921 | MIR577 | neg | none | none | none | none |
+| dev | 21 | 24614921 | MIR604 | neg | none | none | none | ref |
+| dev | 21 | 24614921 | MIR618 | neg | none | none | none | none |
+| dev | 21 | 24614921 | TNRC6A | neg | none | none | none | none |
+| dev | 21 | 24614921 | TNRC6B | neg | none | none | none | none |
+| dev | 21 | 24614921 | XPO5 | neg | none | none | none | none |
+| dev | 21 | 30506673 | COCH | pos | sup | sup | sup | sup |
+| dev | 21 | 30723315 | ATP5F1E | neg | none | none | none | none |
+| dev | 21 | 30723315 | BPHL | neg | none | none | none | none |
+| dev | 21 | 30723315 | KANSL1 | neg | none | none | none | none |
+| dev | 21 | 30723315 | MAPT | neg | ref | ref | ref | ref |
+| dev | 21 | 30723315 | MIR146A | neg | ref | ref | ref | ref |
+| dev | 21 | 30723315 | MIR202 | neg | ref | ref | ref | ref |
+| dev | 21 | 30723315 | MIR411 | neg | ref | ref | ref | ref |
+| dev | 21 | 30723315 | TUBB1 | neg | ref | ref | ref | ref |
+| dev | 21 | 30723315 | TUBB3 | neg | ref | ref | ref | ref |
+| dev | 21 | 39227453 | CEP72 | pos | sup | sup | sup | sup |
+| update_dev | 1 | 18727619 | ACE | pos | sup | sup | sup | sup |
+| update_dev | 1 | 19019667 | ADORA1 | pos | none | none | sup | sup |
+| update_dev | 1 | 20513247 | FSIP1 | pos | both | both | sup | sup |
+| update_dev | 1 | 21072201 | CEP68 | pos | sup | both | sup | sup |
+| update_dev | 2 | 17600820 | HTR1D | neg | none | none | none | none |
+| update_dev | 2 | 17600820 | HTR2A | neg | none | none | none | none |
+| update_dev | 2 | 17600820 | HTR2C | neg | none | none | none | none |
+| update_dev | 2 | 17600820 | HTR3A | neg | none | none | none | none |
+| update_dev | 2 | 17600820 | HTR5A | neg | none | none | none | none |
+| update_dev | 2 | 17600820 | HTR6 | neg | none | none | none | none |
+| update_dev | 2 | 17600820 | SLC6A4 | neg | none | none | none | none |
+| update_dev | 2 | 21928084 | SLCO1B1 | neg | ref | ref | ref | ref |
+| update_dev | 2 | 26376374 | SLCO1B1 | neg | sup | sup | sup | sup |
+| update_dev | 2 | 28940218 | ABCG2 | neg | none | none | none | none |
+| update_dev | 2 | 28940218 | SLCO1B1 | pos | sup | sup | sup | sup |
+| update_dev | 2 | 31806882 | ABCA1 | pos | sup | sup | sup | sup |
+| update_dev | 2 | 31806882 | CYP2C9 | neg | none | none | none | none |
+| update_dev | 2 | 32453264 | SLCO1B1 | neg | both | both | sup | sup |
+| update_dev | 2 | 33805706 | CYP3A5 | pos | both | both | sup | sup |
+| update_dev | 2 | 33805706 | SLCO1B1 | pos | both | both | sup | sup |
+| update_dev | 2 | 34114646 | SLCO1B1 | neg | both | both | sup | sup |
+| update_dev | 2 | 35968761 | ABCB1 | pos | sup | sup | sup | sup |
+| update_dev | 2 | 35968761 | SLCO1B1 | pos | sup | sup | sup | sup |
+| update_dev | 2 | 38254988 | SLCO1B1 | pos | both | both | sup | sup |
+| update_dev | 2 | 38493369 | CYP3A4 | pos | none | none | none | none |
+| update_dev | 2 | 38493369 | LPP | pos | sup | none | sup | sup |
+| update_dev | 2 | 38493369 | SLCO1B1 | pos | sup | none | sup | sup |
+| update_dev | 2 | 38493369 | UGT1A3 | pos | sup | none | sup | sup |
+| update_dev | 2 | 38809397 | ABCG2 | pos | none | none | sup | sup |
+| update_dev | 2 | 38809397 | SLCO1B1 | pos | none | none | sup | sup |
+| update_dev | 2 | 40281622 | SLCO1B1 | pos | both | both | sup | sup |
+| update_dev | 3 | 20345939 | HLA-B | pos | glued | glued | sup | sup |
+| update_dev | 3 | 23551241 | HLA-B | neg | glued | glued | ref | ref |
+| update_dev | 3 | 34350628 | EPHX1 | neg | none | ref | ref | ref |
+| update_dev | 4 | 21917426 | HLA-C | neg | none | none | none | none |
+| update_dev | 4 | 23551241 | HLA-B | neg | glued | glued | ref | ref |
+| update_dev | 4 | 24496695 | HLA-B | pos | glued | glued | sup | sup |
+| update_dev | 4 | 34350628 | EPHX1 | neg | ref | ref | ref | ref |
+| update_dev | 5 | 27213804 | B4GALT2 | pos | both | both | sup | sup |
+| update_dev | 5 | 30020015 | B4GALT2 | pos | sup | sup | sup | sup |
+| update_dev | 5 | 30020015 | CYP2C19 | pos | none | none | none | none |
+| update_dev | 5 | 38991024 | ABCB1 | pos | sup | sup | sup | sup |
+| update_dev | 5 | 38991024 | N6AMT1 | pos | sup | sup | sup | sup |
+| update_dev | 5 | 38991024 | POR | pos | sup | sup | sup | sup |
+| update_dev | 5 | 39949600 | ABCB1 | pos | sup | sup | sup | sup |
+| update_dev | 5 | 40184070 | CYP2C19 | pos | both | both | sup | sup |
+| update_dev | 5 | 42303966 | ABCB1 | pos | both | both | sup | sup |
+| update_dev | 5 | 42303966 | CES1 | neg | none | none | none | none |
+| update_dev | 5 | 42303966 | CYP2C19 | pos | both | both | sup | sup |
+| update_dev | 5 | 42303966 | CYP2C9 | pos | both | both | sup | sup |
+| update_dev | 6 | 22123356 | CYP2C19 | pos | sup | sup | sup | sup |
+| update_dev | 6 | 24262617 | ABCB1 | neg | ref | ref | ref | ref |
+| update_dev | 6 | 24262617 | CYP1A2 | neg | ref | ref | ref | ref |
+| update_dev | 6 | 24262617 | CYP2B6 | neg | glued | glued | ref | ref |
+| update_dev | 6 | 24262617 | CYP2C19 | pos | sup | sup | sup | sup |
+| update_dev | 6 | 24262617 | CYP2C8 | neg | glued | glued | ref | ref |
+| update_dev | 6 | 24262617 | CYP2C9 | neg | glued | glued | ref | ref |
+| update_dev | 6 | 24262617 | CYP3A4 | neg | ref | ref | ref | ref |
+| update_dev | 6 | 24262617 | CYP3A5 | neg | glued | glued | ref | ref |
+| update_dev | 6 | 24262617 | P2RY12 | neg | ref | ref | ref | ref |
+| update_dev | 6 | 24262617 | PON1 | neg | ref | ref | ref | none |
+| update_dev | 6 | 35042400 | CYP2C19 | pos | sup | sup | sup | sup |
+| update_dev | 7 | 25860557 | CYP2C19 | pos | sup | sup | sup | sup |
+| update_dev | 7 | 27213804 | B4GALT2 | pos | both | sup | sup | sup |
+| update_dev | 7 | 30020015 | B4GALT2 | pos | sup | sup | sup | sup |
+| update_dev | 7 | 30020015 | CYP2C19 | pos | none | none | none | none |
+| update_dev | 8 | 20838391 | HTR3B | neg | both | both | sup | sup |
+| update_dev | 8 | 23340505 | DRD2 | pos | sup | sup | sup | sup |
+| update_dev | 8 | 23340505 | SLC6A3 | pos | none | none | none | none |
+| update_dev | 9 | 18294295 | ABCC2 | pos | sup | sup | sup | sup |
+| update_dev | 9 | 18294295 | SLCO1B3 | pos | sup | sup | sup | sup |
+| update_dev | 9 | 23188068 | ABCC2 | neg | both | both | sup | sup |
+| update_dev | 9 | 23188068 | SLCO1B3 | neg | both | both | sup | sup |
+| update_dev | 9 | 24193570 | HNF4A | pos | none | none | none | none |
+| update_dev | 9 | 24193570 | NR1I2 | pos | none | none | none | none |
+| update_dev | 9 | 24193570 | NR1I3 | pos | none | none | none | none |
+| update_dev | 9 | 24193570 | RXRA | pos | none | none | none | none |
+| update_dev | 9 | 37898586 | ABCC2 | pos | sup | sup | sup | sup |
+| update_dev | 9 | 37898586 | CCL2 | pos | none | none | none | none |
+| update_dev | 9 | 37898586 | IL6 | pos | none | none | none | none |
+| update_dev | 9 | 37898586 | TNF | pos | none | none | none | none |
+| update_dev | 9 | 37898586 | TYMS | pos | none | none | none | none |
+| update_dev | 9 | 41790137 | NFE2L2 | pos | sup | sup | sup | sup |
+| update_dev | 10 | 17185998 | UGT1A1 | neg | ref | ref | none | none |
+| update_dev | 10 | 22664479 | C8ORF34 | pos | sup | sup | sup | sup |
+| update_dev | 10 | 22664479 | PDZRN3 | pos | none | none | none | none |
+| update_dev | 10 | 22664479 | PLCB1 | pos | sup | sup | sup | sup |
+| update_dev | 10 | 22664479 | SEMA3C | pos | none | none | none | none |
+| update_dev | 10 | 25127363 | KCNQ1 | neg | none | none | none | none |
+| update_dev | 10 | 25127363 | KCNQ5 | pos | sup | both | sup | sup |
+| update_dev | 10 | 25127363 | SLC1A1 | neg | none | ref | none | ref |
+| update_dev | 10 | 25127363 | SLC25A13 | neg | none | ref | none | ref |
+| update_dev | 10 | 25127363 | TOMM40L | neg | none | ref | none | ref |
+| update_dev | 11 | 19901119 | SLCO1B1 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 23222202 | ABCC2 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 23222202 | ABCC4 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 24241962 | ABCC2 | neg | none | none | none | none |
+| update_dev | 11 | 24241962 | ABCG2 | neg | none | none | none | none |
+| update_dev | 11 | 24241962 | SLC19A1 | neg | none | none | none | none |
+| update_dev | 11 | 25348617 | ABCC4 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 27399166 | ABCB1 | neg | none | none | none | none |
+| update_dev | 11 | 27399166 | ATIC | neg | none | none | none | none |
+| update_dev | 11 | 27399166 | MTHFR | neg | none | none | none | none |
+| update_dev | 11 | 29095107 | SLCO1B1 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 33794950 | ABCB1 | neg | both | ref | ref | ref |
+| update_dev | 11 | 33794950 | ABCC2 | neg | both | ref | ref | ref |
+| update_dev | 11 | 33794950 | HTR3A | neg | both | sup | ref | ref |
+| update_dev | 11 | 33794950 | HTR3B | neg | both | sup | ref | ref |
+| update_dev | 11 | 33794950 | SLC19A1 | neg | both | ref | ref | ref |
+| update_dev | 11 | 33794950 | SLCO1B1 | neg | both | ref | ref | ref |
+| update_dev | 11 | 36193736 | SLCO1B1 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 39734275 | ABCB1 | pos | sup | both | sup | sup |
+| update_dev | 11 | 39734275 | ABCC2 | pos | sup | sup | sup | sup |
+| update_dev | 11 | 40732356 | SLCO1B1 | pos | both | both | sup | sup |
+| update_dev | 11 | 40732356 | SLCO1B3 | pos | both | both | sup | sup |
+| update_dev | 12 | 37248824 | UGT2B7 | pos | sup | sup | sup | sup |
+| update_dev | 13 | 32015454 | CES1 | neg | ref | ref | ref | ref |
+| update_dev | 13 | 32015454 | NEU2 | neg | ref | ref | ref | ref |
+| update_dev | 14 | 23413280 | CYP2C8 | pos | sup | sup | sup | sup |
+| update_dev | 14 | 28447211 | ABCB1 | pos | sup | sup | sup | sup |
+| update_dev | 14 | 38809628 | ABCB1 | pos | both | both | sup | sup |
+| update_dev | 15 | 23551241 | CYP2C19 | neg | sup | sup | sup | sup |
+| update_dev | 15 | 23551241 | HLA-B | neg | glued | glued | ref | ref |
+| update_dev | 15 | 25994870 | CYP2C9 | pos | sup | sup | sup | sup |
+| update_dev | 15 | 30270535 | CYP2C9 | pos | glued | sup | sup | sup |
+| update_dev | 15 | 30270535 | HLA-B | pos | glued | sup | sup | sup |
+| update_dev | 15 | 31646624 | CYP2C19 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | AGO1 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | C5ORF22 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | CNOT1 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | DDX20 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | GEMIN4 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR1206 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR1307 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR146A | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR2053 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR300 | neg | none | none | sup | sup |
+| update_dev | 16 | 24614921 | MIR423 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR449B | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR492 | neg | none | none | none | sup |
+| update_dev | 16 | 24614921 | MIR577 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | MIR604 | neg | none | none | none | ref |
+| update_dev | 16 | 24614921 | MIR618 | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | TNRC6A | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | TNRC6B | neg | none | none | none | none |
+| update_dev | 16 | 24614921 | XPO5 | neg | none | none | none | none |
+| update_dev | 16 | 29115708 | CYP3A5 | neg | both | both | sup | sup |
+| update_dev | 16 | 30723315 | ATP5F1E | neg | none | none | none | none |
+| update_dev | 16 | 30723315 | BPHL | neg | none | none | none | none |
+| update_dev | 16 | 30723315 | KANSL1 | neg | none | none | none | none |
+| update_dev | 16 | 30723315 | MAPT | neg | ref | ref | ref | ref |
+| update_dev | 16 | 30723315 | MIR146A | neg | ref | ref | ref | ref |
+| update_dev | 16 | 30723315 | MIR202 | neg | ref | ref | ref | ref |
+| update_dev | 16 | 30723315 | MIR411 | neg | ref | ref | ref | ref |
+| update_dev | 16 | 30723315 | TUBB1 | neg | ref | ref | ref | ref |
+| update_dev | 16 | 30723315 | TUBB3 | neg | ref | ref | ref | ref |
+| update_dev | 16 | 35884569 | CEP72 | pos | sup | sup | sup | sup |
+| update_dev | 16 | 35884569 | FGD4 | pos | sup | sup | sup | sup |
+| update_dev | 16 | 35884569 | GARS1 | pos | none | none | none | none |
+| update_dev | 16 | 35884569 | MTNR1B | pos | sup | sup | sup | sup |
+| update_dev | 16 | 35884569 | NDRG1 | pos | none | sup | none | sup |
+| update_dev | 16 | 35884569 | RAB7A | pos | sup | sup | sup | sup |
+| update_dev | 16 | 35884569 | SNU13 | pos | sup | sup | sup | sup |
+| update_dev | 16 | 39227453 | CEP72 | pos | sup | sup | sup | sup |

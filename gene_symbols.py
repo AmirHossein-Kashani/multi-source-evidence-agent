@@ -66,7 +66,7 @@ class GeneSymbols:
         return data
 
     def save(self) -> None:
-        tmp = self.cache_path + ".tmp"
+        tmp = f"{self.cache_path}.{os.getpid()}.tmp"     # per process: runners may share the cache
         try:
             os.makedirs(os.path.dirname(self.cache_path), exist_ok=True)
             with open(tmp, "w", encoding="utf-8") as f:

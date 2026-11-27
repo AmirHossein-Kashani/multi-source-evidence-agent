@@ -1,0 +1,32 @@
+{
+ "16": {
+  "publications": 14,
+  "queries": 25,
+  "text_parts": 58
+ },
+ "17": {
+  "publications": 36,
+  "queries": 26,
+  "text_parts": 253
+ },
+ "18": {
+  "publications": 36,
+  "queries": 23,
+  "text_parts": 221
+ },
+ "19": {
+  "publications": 36,
+  "queries": 24,
+  "text_parts": 233
+ },
+ "20": {
+  "publications": 33,
+  "queries": 24,
+  "text_parts": 165
+ },
+ "21": {
+  "publications": 22,
+  "queries": 24,
+  "text_parts": 141
+ }
+}

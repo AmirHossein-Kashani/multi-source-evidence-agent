@@ -1,0 +1,1473 @@
+{
+ "cutoff": "2022-12-31",
+ "seed": 0,
+ "chosen": [
+  {
+   "drug": "allopurinol",
+   "outcome": "severe cutaneous adverse reactions",
+   "question": "Which pharmacogenomic biomarkers predict allopurinol-induced severe cutaneous adverse reactions, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "severe cutaneous adverse reactions",
+   "gold": [
+    {
+     "genes": [
+      "CCHCR1"
+     ],
+     "pmids": [
+      "38654296"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CCHCR1"
+     ],
+     "pmid": "38654296",
+     "variant": "rs9263745",
+     "sentence": "Allele A is associated with increased severity of severe cutaneous adverse reactions when exposed to allopurinol as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "apixaban",
+   "outcome": "intracranial hemorrhage",
+   "question": "Which pharmacogenomic biomarkers predict apixaban-induced intracranial hemorrhage, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hemorrhage",
+   "gold": [
+    {
+     "genes": [
+      "APOE"
+     ],
+     "pmids": [
+      "40549373"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "APOE"
+     ],
+     "pmid": "40549373",
+     "variant": "rs7412",
+     "sentence": "Allele C is associated with increased likelihood of Intracranial Hemorrhages when treated with apixaban in people with Atrial Fibrillation."
+    },
+    {
+     "genes": [
+      "APOE"
+     ],
+     "pmid": "40549373",
+     "variant": "rs429358",
+     "sentence": "Allele C is associated with increased likelihood of Intracranial Hemorrhages when treated with apixaban in people with Atrial Fibrillation."
+    }
+   ]
+  },
+  {
+   "drug": "asparaginase",
+   "outcome": "hypersensitivity",
+   "question": "Which pharmacogenomic biomarkers predict asparaginase-induced hypersensitivity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypersensitivity",
+   "gold": [
+    {
+     "genes": [
+      "ATL2"
+     ],
+     "pmids": [
+      "40119746"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ATL2"
+     ],
+     "pmid": "40119746",
+     "variant": "rs59569490",
+     "sentence": "Allele T is associated with increased likelihood of Drug Hypersensitivity when treated with asparaginase in children with Neoplasms as compared to allele C."
+    }
+   ]
+  },
+  {
+   "drug": "asparaginase",
+   "outcome": "thrombosis",
+   "question": "Which pharmacogenomic biomarkers predict asparaginase-induced thrombosis, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "IL16"
+     ],
+     "pmids": [
+      "36946317"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "IL16"
+     ],
+     "pmid": "36946317",
+     "variant": "rs11556218",
+     "sentence": "Genotypes GG + GT is associated with increased risk of Thrombosis when treated with asparaginase in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype TT."
+    }
+   ]
+  },
+  {
+   "drug": "asparaginase",
+   "outcome": "venous thromboembolism",
+   "question": "Which pharmacogenomic biomarkers predict asparaginase-induced venous thromboembolism, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "thromboembolism",
+   "gold": [
+    {
+     "genes": [
+      "F5"
+     ],
+     "pmids": [
+      "36946317"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "F5"
+     ],
+     "pmid": "36946317",
+     "variant": "rs6025",
+     "sentence": "Genotype CT is associated with increased risk of venous thromboembolism when treated with asparaginase in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype CC."
+    }
+   ]
+  },
+  {
+   "drug": "azathioprine",
+   "outcome": "leukopenia",
+   "question": "Which pharmacogenomic biomarkers predict azathioprine-induced leukopenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "leukopenia",
+   "gold": [
+    {
+     "genes": [
+      "RRM1"
+     ],
+     "pmids": [
+      "40774024"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "RRM1"
+     ],
+     "pmid": "40774024",
+     "variant": "rs1735053",
+     "sentence": "Genotypes AG + GG is associated with increased likelihood of Leukopenia when treated with azathioprine in people with Inflammatory Bowel Diseases as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "bevacizumab",
+   "outcome": "hypertension",
+   "question": "Which pharmacogenomic biomarkers predict bevacizumab-induced hypertension, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypertension",
+   "gold": [
+    {
+     "genes": [
+      "KCNAB1"
+     ],
+     "pmids": [
+      "38992025"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "KCNAB1"
+     ],
+     "pmid": "38992025",
+     "variant": "rs6770663",
+     "sentence": "Allele G is associated with increased risk of Hypertension when treated with bevacizumab in people with Neoplasms."
+    }
+   ]
+  },
+  {
+   "drug": "bortezomib",
+   "outcome": "peripheral neuropathy",
+   "question": "Which pharmacogenomic biomarkers predict bortezomib-induced peripheral neuropathy, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neuropathy",
+   "gold": [
+    {
+     "genes": [
+      "CBS"
+     ],
+     "pmids": [
+      "37194045"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CBS"
+     ],
+     "pmid": "37194045",
+     "variant": "rs915854",
+     "sentence": "Genotype TT is associated with increased likelihood of Peripheral Nervous System Diseases, Pain and neuropathic pain when treated with bortezomib in people with Multiple Myeloma as compared to genotypes CC + CT."
+    }
+   ]
+  },
+  {
+   "drug": "carbamazepine",
+   "outcome": "hypersensitivity",
+   "question": "Which pharmacogenomic biomarkers predict carbamazepine-induced hypersensitivity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypersensitivity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-DQA1"
+     ],
+     "pmids": [
+      "36725456"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-DQA1"
+     ],
+     "pmid": "36725456",
+     "variant": "HLA-DQA1*03:02",
+     "sentence": "HLA-DQA1 *03:02 is associated with increased likelihood of Drug Hypersensitivity when treated with carbamazepine in people with Epilepsy."
+    }
+   ]
+  },
+  {
+   "drug": "cisplatin",
+   "outcome": "nephrotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict cisplatin-induced nephrotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "nephrotoxicity",
+   "gold": [
+    {
+     "genes": [
+      "TRPA1"
+     ],
+     "pmids": [
+      "40780049"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "TRPA1"
+     ],
+     "pmid": "40780049",
+     "variant": "rs920829",
+     "sentence": "Genotype TT is associated with decreased likelihood of Nephrotoxicity when treated with cisplatin in people with Carcinoma, Squamous Cell, Carcinoma or Adenocarcinoma as compared to genotypes CC + CT."
+    }
+   ]
+  },
+  {
+   "drug": "cisplatin",
+   "outcome": "ototoxicity",
+   "question": "Which pharmacogenomic biomarkers predict cisplatin-induced ototoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "ototoxicity",
+   "gold": [
+    {
+     "genes": [
+      "CERS6"
+     ],
+     "pmids": [
+      "39488053"
+     ]
+    },
+    {
+     "genes": [
+      "TLR4"
+     ],
+     "pmids": [
+      "39488053"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CERS6"
+     ],
+     "pmid": "39488053",
+     "variant": "rs13022792",
+     "sentence": "Allele T is associated with increased likelihood of Ototoxicity when treated with cisplatin in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "TLR4"
+     ],
+     "pmid": "39488053",
+     "variant": "rs10759932",
+     "sentence": "Allele C is associated with decreased likelihood of Ototoxicity when treated with cisplatin in children with Neoplasms as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "clopidogrel",
+   "outcome": "hemorrhage",
+   "question": "Which pharmacogenomic biomarkers predict clopidogrel-induced hemorrhage, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hemorrhage",
+   "gold": [
+    {
+     "genes": [
+      "MIR6076"
+     ],
+     "pmids": [
+      "36829258"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "MIR6076"
+     ],
+     "pmid": "36829258",
+     "variant": "rs1463411",
+     "sentence": "Genotypes GG + GT is associated with increased likelihood of Hemorrhage when treated with clopidogrel in people with Acute coronary syndrome as compared to genotype TT."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "dry mouth",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced dry mouth, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "dry mouth",
+   "gold": [
+    {
+     "genes": [
+      "TACR1"
+     ],
+     "pmids": [
+      "38634369"
+     ]
+    },
+    {
+     "genes": [
+      "ERBB4"
+     ],
+     "pmids": [
+      "38634369"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "TACR1"
+     ],
+     "pmid": "38634369",
+     "variant": "rs58933792",
+     "sentence": "Allele C is associated with increased likelihood of dry mouth when treated with clozapine as compared to allele A."
+    },
+    {
+     "genes": [
+      "ERBB4"
+     ],
+     "pmid": "38634369",
+     "variant": "rs3942465",
+     "sentence": "Allele C is associated with increased likelihood of dry mouth when treated with clozapine as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "dexmedetomidine",
+   "outcome": "bradycardia",
+   "question": "Which pharmacogenomic biomarkers predict dexmedetomidine-induced bradycardia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "bradycardia",
+   "gold": [
+    {
+     "genes": [
+      "CACNB2"
+     ],
+     "pmids": [
+      "39840108"
+     ]
+    },
+    {
+     "genes": [
+      "CACNA2D2"
+     ],
+     "pmids": [
+      "39840108"
+     ]
+    },
+    {
+     "genes": [
+      "UGT2B10"
+     ],
+     "pmids": [
+      "39840108"
+     ]
+    },
+    {
+     "genes": [
+      "ADRA2B"
+     ],
+     "pmids": [
+      "39840108"
+     ]
+    },
+    {
+     "genes": [
+      "NR1I2"
+     ],
+     "pmids": [
+      "39840108"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CACNB2"
+     ],
+     "pmid": "39840108",
+     "variant": "rs10764319",
+     "sentence": "Genotype CT is associated with decreased likelihood of Bradycardia or Hypotensive disorder when treated with dexmedetomidine in children with Surgical procedure as compared to genotypes CC + TT."
+    },
+    {
+     "genes": [
+      "CACNA2D2"
+     ],
+     "pmid": "39840108",
+     "variant": "rs2236957",
+     "sentence": "Genotype AA is associated with decreased likelihood of Bradycardia or Hypotensive disorder when treated with dexmedetomidine in children with Surgical procedure as compared to genotypes AG + GG."
+    },
+    {
+     "genes": [
+      "UGT2B10"
+     ],
+     "pmid": "39840108",
+     "variant": "rs1841042",
+     "sentence": "Genotype AA is associated with decreased likelihood of Bradycardia or Hypotensive disorder when treated with dexmedetomidine in children with Surgical procedure as compared to genotypes AG + GG."
+    },
+    {
+     "genes": [
+      "ADRA2B"
+     ],
+     "pmid": "39840108",
+     "variant": "rs3813662",
+     "sentence": "Genotypes AA + CC is associated with increased likelihood of Bradycardia or Hypotensive disorder when treated with dexmedetomidine in children with Surgical procedure as compared to genotype AC."
+    },
+    {
+     "genes": [
+      "NR1I2"
+     ],
+     "pmid": "39840108",
+     "variant": "rs3814057",
+     "sentence": "Genotype CC is associated with increased likelihood of Bradycardia or Hypotensive disorder when treated with dexmedetomidine in children with Surgical procedure as compared to genotypes AA + AC."
+    }
+   ]
+  },
+  {
+   "drug": "escitalopram",
+   "outcome": "long QT syndrome",
+   "question": "Which pharmacogenomic biomarkers predict escitalopram-induced long QT syndrome, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "long qt syndrome",
+   "gold": [
+    {
+     "genes": [
+      "KCNH2"
+     ],
+     "pmids": [
+      "38000475"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "KCNH2"
+     ],
+     "pmid": "38000475",
+     "variant": "rs3807372",
+     "sentence": "Genotype AA is associated with increased likelihood of Acquired Long QT Syndrome (aLQTS) when treated with escitalopram as compared to genotypes AG + GG."
+    }
+   ]
+  },
+  {
+   "drug": "imatinib",
+   "outcome": "hypersensitivity",
+   "question": "Which pharmacogenomic biomarkers predict imatinib-induced hypersensitivity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypersensitivity",
+   "gold": [
+    {
+     "genes": [
+      "CXCL14"
+     ],
+     "pmids": [
+      "41193444"
+     ]
+    },
+    {
+     "genes": [
+      "CCL5"
+     ],
+     "pmids": [
+      "41193444"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CXCL14"
+     ],
+     "pmid": "41193444",
+     "variant": "rs7716492",
+     "sentence": "Genotype AA is associated with increased likelihood of Hypersensitivity when treated with imatinib in people with Gastrointestinal Stromal Tumors as compared to genotypes AC + CC."
+    },
+    {
+     "genes": [
+      "CCL5"
+     ],
+     "pmid": "41193444",
+     "variant": "rs4796120",
+     "sentence": "Genotypes AG + GG is associated with increased likelihood of Hypersensitivity when treated with imatinib in people with Gastrointestinal Stromal Tumors as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "imatinib",
+   "outcome": "myelosuppression",
+   "question": "Which pharmacogenomic biomarkers predict imatinib-induced myelosuppression, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "myelosuppression",
+   "gold": [
+    {
+     "genes": [
+      "NR1I2"
+     ],
+     "pmids": [
+      "40326103"
+     ]
+    },
+    {
+     "genes": [
+      "MAPK1"
+     ],
+     "pmids": [
+      "41193444"
+     ]
+    },
+    {
+     "genes": [
+      "SHC1"
+     ],
+     "pmids": [
+      "41193444"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "NR1I2"
+     ],
+     "pmid": "40326103",
+     "variant": "rs3814055",
+     "sentence": "Genotype TT is associated with increased severity of Myelosuppression when treated with imatinib in people with Chronic myelomonocytic leukemia as compared to genotypes CC + CT."
+    },
+    {
+     "genes": [
+      "MAPK1"
+     ],
+     "pmid": "41193444",
+     "variant": "rs13515",
+     "sentence": "Genotype TT is associated with increased likelihood of Myelosuppression when treated with imatinib in people with Gastrointestinal Stromal Tumors as compared to genotypes CC + CT."
+    },
+    {
+     "genes": [
+      "SHC1"
+     ],
+     "pmid": "41193444",
+     "variant": "rs3766920",
+     "sentence": "Genotypes AA + AG is associated with increased likelihood of Myelosuppression when treated with imatinib in people with Gastrointestinal Stromal Tumors as compared to genotype GG."
+    }
+   ]
+  },
+  {
+   "drug": "irinotecan",
+   "outcome": "neutropenia",
+   "question": "Which pharmacogenomic biomarkers predict irinotecan-induced neutropenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neutropenia",
+   "gold": [
+    {
+     "genes": [
+      "HLA-DQB3"
+     ],
+     "pmids": [
+      "38344867"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmids": [
+      "38344867"
+     ]
+    },
+    {
+     "genes": [
+      "ALOX5"
+     ],
+     "pmids": [
+      "38344867"
+     ]
+    },
+    {
+     "genes": [
+      "NR3C1"
+     ],
+     "pmids": [
+      "38344867"
+     ]
+    },
+    {
+     "genes": [
+      "VKORC1"
+     ],
+     "pmids": [
+      "38344867"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-DQB3"
+     ],
+     "pmid": "38344867",
+     "variant": "rs2859101",
+     "sentence": "Allele C is associated with decreased severity of Neutropenia when treated with irinotecan as compared to allele T."
+    },
+    {
+     "genes": [
+      "HLA-B"
+     ],
+     "pmid": "38344867",
+     "variant": "rs9266271",
+     "sentence": "Allele C is associated with decreased severity of Neutropenia when treated with irinotecan as compared to allele T."
+    },
+    {
+     "genes": [
+      "ALOX5"
+     ],
+     "pmid": "38344867",
+     "variant": "rs1051713",
+     "sentence": "Allele T is associated with increased severity of Neutropenia when treated with irinotecan as compared to allele C."
+    },
+    {
+     "genes": [
+      "NR3C1"
+     ],
+     "pmid": "38344867",
+     "variant": "rs61754806",
+     "sentence": "Allele A is associated with decreased severity of Neutropenia when treated with irinotecan as compared to allele G."
+    },
+    {
+     "genes": [
+      "VKORC1"
+     ],
+     "pmid": "38344867",
+     "variant": "rs7294",
+     "sentence": "Allele T is associated with increased severity of Neutropenia when treated with irinotecan as compared to allele C."
+    }
+   ]
+  },
+  {
+   "drug": "irinotecan",
+   "outcome": "thrombocytopenia",
+   "question": "Which pharmacogenomic biomarkers predict irinotecan-induced thrombocytopenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "thrombocytopenia",
+   "gold": [
+    {
+     "genes": [
+      "CES1"
+     ],
+     "pmids": [
+      "37715926"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CES1"
+     ],
+     "pmid": "37715926",
+     "variant": "rs7187684",
+     "sentence": "Genotype CC is associated with decreased likelihood of Thrombocytopenia when treated with irinotecan in people with Neoplasms, Pancreatic Neoplasms, Colorectal Neoplasms, Ovarian Neoplasms or Stomach Neoplasms as compared to genotypes CT + TT."
+    },
+    {
+     "genes": [
+      "CES1"
+     ],
+     "pmid": "37715926",
+     "variant": "rs2244614",
+     "sentence": "Genotypes AA + AG is associated with decreased likelihood of Thrombocytopenia when treated with irinotecan in people with Neoplasms, Pancreatic Neoplasms, Colorectal Neoplasms, Ovarian Neoplasms or Stomach Neoplasms as compared to genotype GG."
+    }
+   ]
+  },
+  {
+   "drug": "lenalidomide",
+   "outcome": "myelosuppression",
+   "question": "Which pharmacogenomic biomarkers predict lenalidomide-induced myelosuppression, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "myelosuppression",
+   "gold": [
+    {
+     "genes": [
+      "NCF4"
+     ],
+     "pmids": [
+      "37058477"
+     ]
+    },
+    {
+     "genes": [
+      "GSTP1"
+     ],
+     "pmids": [
+      "37058477"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "NCF4"
+     ],
+     "pmid": "37058477",
+     "variant": "rs1883112",
+     "sentence": "Genotypes AA + AG is associated with decreased likelihood of Myelosuppression when treated with lenalidomide in people with Lymphoma, Mantle-Cell as compared to genotype GG."
+    },
+    {
+     "genes": [
+      "GSTP1"
+     ],
+     "pmid": "37058477",
+     "variant": "rs1695",
+     "sentence": "Genotype GG is associated with decreased likelihood of Myelosuppression when treated with lenalidomide in people with Lymphoma, Mantle-Cell as compared to genotypes AA + AG."
+    }
+   ]
+  },
+  {
+   "drug": "methamphetamine",
+   "outcome": "psychosis",
+   "question": "Which pharmacogenomic biomarkers predict methamphetamine-induced psychosis, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "DRD4"
+     ],
+     "pmids": [
+      "38151046"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "DRD4"
+     ],
+     "pmid": "38151046",
+     "variant": "rs1800955",
+     "sentence": "Genotypes CC + CT is associated with decreased likelihood of Paranoid psychosis NOS when exposed to methamphetamine in people with methamphetamine dependence as compared to genotype TT."
+    }
+   ]
+  },
+  {
+   "drug": "morphine",
+   "outcome": "nausea",
+   "question": "Which pharmacogenomic biomarkers predict morphine-induced nausea, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "nausea",
+   "gold": [
+    {
+     "genes": [
+      "IL6"
+     ],
+     "pmids": [
+      "38824169"
+     ]
+    },
+    {
+     "genes": [
+      "IL6R"
+     ],
+     "pmids": [
+      "38824169"
+     ]
+    },
+    {
+     "genes": [
+      "BDNF"
+     ],
+     "pmids": [
+      "38824169"
+     ]
+    },
+    {
+     "genes": [
+      "IL2"
+     ],
+     "pmids": [
+      "38824169"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "IL6"
+     ],
+     "pmid": "38824169",
+     "variant": "rs10499563",
+     "sentence": "Genotype CC is associated with increased likelihood of Nausea, Fatigue or Depression when treated with morphine in people with Pain and Neoplasms as compared to genotypes CT + TT."
+    },
+    {
+     "genes": [
+      "IL6R"
+     ],
+     "pmid": "38824169",
+     "variant": "rs2228145",
+     "sentence": "Genotypes AC + CC is associated with decreased likelihood of Nausea, Fatigue or Depression when treated with morphine in people with Pain and Neoplasms as compared to genotype AA."
+    },
+    {
+     "genes": [
+      "BDNF"
+     ],
+     "pmid": "38824169",
+     "variant": "rs6265",
+     "sentence": "Genotype TT is associated with decreased likelihood of Nausea, Fatigue or Depression when treated with morphine in people with Pain and Neoplasms as compared to genotypes CC + CT."
+    },
+    {
+     "genes": [
+      "IL2"
+     ],
+     "pmid": "38824169",
+     "variant": "rs2069762",
+     "sentence": "Genotypes AC + CC is associated with decreased likelihood of Nausea, Fatigue or Depression when treated with morphine in people with Pain and Neoplasms as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "paclitaxel",
+   "outcome": "anemia",
+   "question": "Which pharmacogenomic biomarkers predict paclitaxel-induced anemia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "anemia",
+   "gold": [
+    {
+     "genes": [
+      "CYP2E1"
+     ],
+     "pmids": [
+      "41148602"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CYP2E1"
+     ],
+     "pmid": "41148602",
+     "variant": "rs6413420",
+     "sentence": "Genotypes GT + TT is associated with increased likelihood of Anemia when treated with paclitaxel in women with Breast Neoplasms."
+    }
+   ]
+  },
+  {
+   "drug": "paclitaxel",
+   "outcome": "peripheral neuropathy",
+   "question": "Which pharmacogenomic biomarkers predict paclitaxel-induced peripheral neuropathy, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neuropathy",
+   "gold": [
+    {
+     "genes": [
+      "CYP17A1"
+     ],
+     "pmids": [
+      "38918659"
+     ]
+    },
+    {
+     "genes": [
+      "CYP2E1"
+     ],
+     "pmids": [
+      "41148602"
+     ]
+    },
+    {
+     "genes": [
+      "CYP2D6"
+     ],
+     "pmids": [
+      "41148602"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CYP17A1"
+     ],
+     "pmid": "38918659",
+     "variant": "rs743572",
+     "sentence": "Genotypes AG + GG is associated with increased severity of Peripheral Nervous System Diseases when treated with paclitaxel in women with Breast Neoplasms as compared to genotype AA."
+    },
+    {
+     "genes": [
+      "CYP2E1"
+     ],
+     "pmid": "41148602",
+     "variant": "rs6413432",
+     "sentence": "Genotypes AA + AT is associated with increased likelihood of Peripheral Nervous System Diseases or Pain when treated with paclitaxel in women with Breast Neoplasms as compared to genotype TT."
+    },
+    {
+     "genes": [
+      "CYP2D6"
+     ],
+     "pmid": "41148602",
+     "variant": "rs3892097",
+     "sentence": "Genotypes CT + TT is associated with increased likelihood of Peripheral Nervous System Diseases when treated with paclitaxel in women with Breast Neoplasms as compared to genotype CC."
+    },
+    {
+     "genes": [
+      "CYP2D6"
+     ],
+     "pmid": "41148602",
+     "variant": "rs1065852",
+     "sentence": "Genotypes AA + AG is associated with increased likelihood of Peripheral Nervous System Diseases when treated with paclitaxel in women with Breast Neoplasms as compared to genotype GG."
+    }
+   ]
+  },
+  {
+   "drug": "penicillin g",
+   "outcome": "hypersensitivity",
+   "question": "Which pharmacogenomic biomarkers predict penicillin g-induced hypersensitivity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypersensitivity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-DPB1"
+     ],
+     "pmids": [
+      "38741273"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-DPB1"
+     ],
+     "pmid": "38741273",
+     "variant": "HLA-DPB1*05:01",
+     "sentence": "HLA-DPB1 *05:01 is associated with increased likelihood of Drug Hypersensitivity when treated with penicillin g."
+    }
+   ]
+  },
+  {
+   "drug": "regorafenib",
+   "outcome": "erythema multiforme",
+   "question": "Which pharmacogenomic biomarkers predict regorafenib-induced erythema multiforme, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "erythema",
+   "gold": [
+    {
+     "genes": [
+      "IL12RB2"
+     ],
+     "pmids": [
+      "41284062"
+     ]
+    },
+    {
+     "genes": [
+      "RORC"
+     ],
+     "pmids": [
+      "41284062"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "IL12RB2"
+     ],
+     "pmid": "41284062",
+     "variant": "rs2229546",
+     "sentence": "Genotype AA is associated with increased likelihood of Erythema multiforme when treated with regorafenib in people with Colorectal Neoplasms and Metastatic neoplasm as compared to genotypes AC + CC."
+    },
+    {
+     "genes": [
+      "RORC"
+     ],
+     "pmid": "41284062",
+     "variant": "rs2280471",
+     "sentence": "Allele G is associated with decreased likelihood of Erythema multiforme when treated with regorafenib in people with Colorectal Neoplasms and Metastatic neoplasm as compared to allele A."
+    },
+    {
+     "genes": [
+      "RORC"
+     ],
+     "pmid": "41284062",
+     "variant": "rs12145375",
+     "sentence": "Allele T is associated with decreased likelihood of Erythema multiforme when treated with regorafenib in people with Colorectal Neoplasms and Metastatic neoplasm as compared to allele C."
+    },
+    {
+     "genes": [
+      "RORC"
+     ],
+     "pmid": "41284062",
+     "variant": "rs55841824",
+     "sentence": "Allele T is associated with decreased likelihood of Erythema multiforme when treated with regorafenib in people with Colorectal Neoplasms and Metastatic neoplasm as compared to allele C."
+    },
+    {
+     "genes": [
+      "RORC"
+     ],
+     "pmid": "41284062",
+     "variant": "rs12144914",
+     "sentence": "Allele G is associated with decreased likelihood of Erythema multiforme when treated with regorafenib in people with Colorectal Neoplasms and Metastatic neoplasm as compared to allele T."
+    }
+   ]
+  },
+  {
+   "drug": "rivaroxaban",
+   "outcome": "hemorrhage",
+   "question": "Which pharmacogenomic biomarkers predict rivaroxaban-induced hemorrhage, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hemorrhage",
+   "gold": [
+    {
+     "genes": [
+      "SUSD3"
+     ],
+     "pmids": [
+      "40470653"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "SUSD3"
+     ],
+     "pmid": "40470653",
+     "variant": "rs76292544",
+     "sentence": "Genotype TT is associated with increased likelihood of Hemorrhage when treated with rivaroxaban in people with Venous thromboembolism as compared to genotypes AA + AT."
+    }
+   ]
+  },
+  {
+   "drug": "sulfasalazine",
+   "outcome": "severe cutaneous adverse reactions",
+   "question": "Which pharmacogenomic biomarkers predict sulfasalazine-induced severe cutaneous adverse reactions, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "severe cutaneous adverse reactions",
+   "gold": [
+    {
+     "genes": [
+      "HLA-A"
+     ],
+     "pmids": [
+      "38613561"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-A"
+     ],
+     "pmid": "38613561",
+     "variant": "HLA-A*11:01",
+     "sentence": "HLA-A *11:01 is associated with increased likelihood of severe cutaneous adverse reactions or drug reaction with eosinophilia and systemic symptoms when treated with sulfasalazine."
+    }
+   ]
+  },
+  {
+   "drug": "sunitinib",
+   "outcome": "cardiotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict sunitinib-induced cardiotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "cardiotoxicity",
+   "gold": [
+    {
+     "genes": [
+      "CYP4F2"
+     ],
+     "pmids": [
+      "41277563"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CYP4F2"
+     ],
+     "pmid": "41277563",
+     "variant": "rs2108622",
+     "sentence": "Genotypes CT + TT is associated with decreased likelihood of Cardiotoxicity when treated with sunitinib in people with Renal Cell Carcinoma and Metastatic neoplasm as compared to genotype CC."
+    }
+   ]
+  },
+  {
+   "drug": "ticagrelor",
+   "outcome": "dyspnea",
+   "question": "Which pharmacogenomic biomarkers predict ticagrelor-induced dyspnea, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "ABCB1"
+     ],
+     "pmids": [
+      "38287944"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ABCB1"
+     ],
+     "pmid": "38287944",
+     "variant": "rs1045642",
+     "sentence": "Genotypes AA + AG is associated with increased likelihood of Dyspnea when treated with ticagrelor in people with Acute coronary syndrome as compared to genotype GG."
+    }
+   ]
+  },
+  {
+   "drug": "valproic acid",
+   "outcome": "hepatotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict valproic acid-induced hepatotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "ACOT1"
+     ],
+     "pmids": [
+      "40744310"
+     ]
+    },
+    {
+     "genes": [
+      "GABPA"
+     ],
+     "pmids": [
+      "40744310"
+     ]
+    },
+    {
+     "genes": [
+      "NQO1"
+     ],
+     "pmids": [
+      "40744310"
+     ]
+    },
+    {
+     "genes": [
+      "PPARA"
+     ],
+     "pmids": [
+      "40744310"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ACOT1"
+     ],
+     "pmid": "40744310",
+     "variant": "rs758109",
+     "sentence": "Allele T is associated with increased likelihood of Toxic liver disease when treated with valproic acid in people with Epilepsy as compared to allele C."
+    },
+    {
+     "genes": [
+      "GABPA"
+     ],
+     "pmid": "40744310",
+     "variant": "rs59288687",
+     "sentence": "Genotype CC is associated with decreased likelihood of Toxic liver disease when treated with valproic acid in people with Epilepsy as compared to genotypes CT + TT."
+    },
+    {
+     "genes": [
+      "NQO1"
+     ],
+     "pmid": "40744310",
+     "variant": "rs10517",
+     "sentence": "Genotype GG is associated with decreased likelihood of Toxic liver disease when treated with valproic acid in people with Epilepsy as compared to genotypes AA + AG."
+    },
+    {
+     "genes": [
+      "PPARA"
+     ],
+     "pmid": "40744310",
+     "variant": "rs881740",
+     "sentence": "Allele G is associated with increased likelihood of Toxic liver disease when treated with valproic acid in people with Epilepsy as compared to allele A."
+    }
+   ]
+  },
+  {
+   "drug": "varenicline",
+   "outcome": "sleep disorders",
+   "question": "Which pharmacogenomic biomarkers predict varenicline-induced sleep disorders, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "sleep disorders",
+   "gold": [
+    {
+     "genes": [
+      "ICAM5"
+     ],
+     "pmids": [
+      "38369951"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ICAM5"
+     ],
+     "pmid": "38369951",
+     "variant": "rs901886",
+     "sentence": "Allele T is associated with increased likelihood of Sleep Disorder when treated with varenicline in people with Tobacco Use Disorder and Smoking Cessation as compared to allele C."
+    }
+   ]
+  },
+  {
+   "drug": "vincristine",
+   "outcome": "neurotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict vincristine-induced neurotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neuropathy",
+   "gold": [
+    {
+     "genes": [
+      "ACTN1"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "PAPPA"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "NRG3"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "LRRTM3"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "ARHGAP5"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "METTL8"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "NFIB"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "MCM3AP"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "SPDYA"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "PDE4D"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "FBN2"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "VTI1A"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    },
+    {
+     "genes": [
+      "ZFAND3"
+     ],
+     "pmids": [
+      "39500896"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ACTN1"
+     ],
+     "pmid": "39500896",
+     "variant": "rs2268979",
+     "sentence": "Allele T is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "PAPPA"
+     ],
+     "pmid": "39500896",
+     "variant": "rs12235805",
+     "sentence": "Allele A is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "NRG3"
+     ],
+     "pmid": "39500896",
+     "variant": "rs12253008",
+     "sentence": "Allele T is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "LRRTM3"
+     ],
+     "pmid": "39500896",
+     "variant": "rs10997459",
+     "sentence": "Allele G is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "ARHGAP5"
+     ],
+     "pmid": "39500896",
+     "variant": "rs8006511",
+     "sentence": "Allele G is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele A."
+    },
+    {
+     "genes": [
+      "METTL8"
+     ],
+     "pmid": "39500896",
+     "variant": "rs79802223",
+     "sentence": "Allele G is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele A."
+    },
+    {
+     "genes": [
+      "NFIB"
+     ],
+     "pmid": "39500896",
+     "variant": "rs10961381",
+     "sentence": "Allele G is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele A."
+    },
+    {
+     "genes": [
+      "MCM3AP"
+     ],
+     "pmid": "39500896",
+     "variant": "rs1815857",
+     "sentence": "Allele T is associated with increased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "SPDYA"
+     ],
+     "pmid": "39500896",
+     "variant": "rs12474420",
+     "sentence": "Allele T is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "PDE4D"
+     ],
+     "pmid": "39500896",
+     "variant": "rs12658429",
+     "sentence": "Allele C is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "FBN2"
+     ],
+     "pmid": "39500896",
+     "variant": "rs12656510",
+     "sentence": "Allele T is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "VTI1A"
+     ],
+     "pmid": "39500896",
+     "variant": "rs17129858",
+     "sentence": "Allele T is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "ZFAND3"
+     ],
+     "pmid": "39500896",
+     "variant": "rs200858088",
+     "sentence": "Allele C is associated with decreased likelihood of Neurotoxicity Syndromes when treated with vincristine in children with Neoplasms as compared to allele A."
+    }
+   ]
+  }
+ ],
+ "eligible_not_chosen": []
+}
