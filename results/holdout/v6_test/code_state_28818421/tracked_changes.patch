@@ -1,0 +1,34 @@
+diff --git a/docs/EXPERIMENT_LOG.md b/docs/EXPERIMENT_LOG.md
+index 0e789cd..cb1c1ea 100644
+--- a/docs/EXPERIMENT_LOG.md
++++ b/docs/EXPERIMENT_LOG.md
+@@ -195,10 +195,27 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
+   +0.39]; confirmed share -0.04 [-0.24, +0.20] and +0.09 [-0.20, +0.28]; level at equal list
+   length. This is a development result: the lane, the judge and the condition were made with
+   these questions in view.
++- **PaperQA2 with the date of the tables in its question (job 28843100, 6 minutes, `eq`):**
++  our system has the date in its search, PaperQA2 did not know it. With one sentence after the
++  question (`extbase/make_date_questions.py`) PaperQA2 names 12 of 45 items with 35 genes and
++  86% confirmed (without the date: 10, 40 genes, 75%). This is the stricter comparison and is
++  run on slice 2016 whatever the list uses.
++- **Date condition per publication (changed after that result, by replay):** in its first form
++  a gene of an older study passed when a later study only cited it (clozapine: four genes of a
++  2016 study). Now the main-finding and leading-finding conditions are tested on the
++  publications after the date of the tables only. `disc` with date + leading-finding: 19
++  items, 73 genes, 75% confirmed. Minus PaperQA2 with the date: items +0.16 [-0.00, +0.36],
++  confirmed share -0.10 [-0.26, +0.16]; at equal list length 86% against 86% and 8 against 12
++  correct genes (-0.09 [-0.23, +0.00]).
++- **Where the named genes of an answer come from (slice 2019, date + leading-finding):** list
++  60 genes (48 confirmed, 19 correct); `risk_genes` field 2 (0 confirmed); answer text only 11
++  (7 confirmed, 0 correct), of which 9 are rs numbers that the scorer's vocabulary counts as
++  names. The scorer is the same for every system and was left as it is.
+ - **Tools added:** `score_disc.bash` (replays of the list conditions, scores, funnel, equal
+   list length against PaperQA2), `eval_discovery.py`, `extbase/make_date_questions.py`.
+-- **Run on slice 2022:** job 28818420 started 05:46 after its limit was lowered to 1 h 45
+-  (follow-up 28818421). (Result to be filled; plan 13.6.)
++- **Run on slice 2022:** job 28818420 started 05:46 after its limit was lowered to 1 h 45; it
++  reached the limit with 25 of 33 questions done; follow-up 28818421 does the other 8.
++  (Result to be filled; plan 13.6.)
+ 
+ ## Step 10. Unseen test on slice 2016 (planned)
+ 

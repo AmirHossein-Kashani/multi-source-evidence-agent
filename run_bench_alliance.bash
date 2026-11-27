@@ -330,7 +330,11 @@ case "$STAGE" in
                      # answer lists the candidates matched to the question, judged with the
                      # abstract; H2_RULE_AFTER=1 adds the date condition, H2_RULE_MAIN=1 the
                      # main-finding condition, H2_RULE_LEAD=N the leading-finding condition.
-                     # H2_LANE=A|AB, H2_LANE_N results per lane query.
+                     # H2_LANE=A|AB, H2_LANE_N results per lane query. H2_LANE_READ=N: at
+                     # most N of the lane's publications are read before the ones of the
+                     # gene-anchored search (0 = all). H2_TITLE_ONLY=1: a publication without
+                     # an abstract is read from its title. H2_FINDING_KIND=1: a gene result
+                     # with a variant is germline evidence whatever the kind of the publication.
                      ( phase13_env; common
                        export AMG_DIGEST_MAX_PAPERS="${H2_READ:-36}"
                        export AMG_DISCOVERY_LANE="${H2_LANE:-AB}" AMG_DISCOVERY_N="${H2_LANE_N:-30}"
@@ -338,6 +342,9 @@ case "$STAGE" in
                        [ "${H2_RULE_AFTER:-0}" != "1" ] || export AMG_CANDIDATE_AFTER="$CUT"
                        [ "${H2_RULE_MAIN:-0}" != "1" ] || export AMG_CANDIDATE_MAIN=1
                        [ "${H2_RULE_LEAD:-0}" = "0" ] || export AMG_CANDIDATE_LEAD="$H2_RULE_LEAD"
+                       [ "${H2_LANE_READ:-0}" = "0" ] || export AMG_DISCOVERY_READ_MAX="$H2_LANE_READ"
+                       [ "${H2_TITLE_ONLY:-0}" != "1" ] || export AMG_DIGEST_TITLE_ONLY=1
+                       [ "${H2_FINDING_KIND:-0}" != "1" ] || export AMG_FINDING_KIND=1
                        run_cond disc "$k" ) ;;
         *) echo "unknown condition $1" ;;
       esac

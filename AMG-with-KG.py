@@ -918,11 +918,32 @@ class AMG_RAG_System:
         #                                 the question are kept. Both after AMG_PUBMED_AFTER,
         #                                 AMG_DISCOVERY_N results per query (default 30), read
         #                                 before every other publication.
+        #   AMG_DISCOVERY_READ_MAX=N      of the lane's publications at most N are read before
+        #                                 the ones of the other stages (0 = all, the first
+        #                                 form). With 30 results per lane query and a reading
+        #                                 limit of 36 the lane took nearly every place of a
+        #                                 question with much literature, and a publication
+        #                                 that the gene-anchored search ranked second was not
+        #                                 read (plan 13.6). The lane's further hits follow the
+        #                                 other stages and are read when places are left.
+        #   AMG_DIGEST_TITLE_ONLY=1       a publication without an abstract and without a full
+        #                                 text (a letter, mostly) is read from its title; by
+        #                                 default it takes a reading place and gives nothing.
         self.candidate_after = os.environ.get("AMG_CANDIDATE_AFTER", "").strip()
         self.candidate_main = os.environ.get("AMG_CANDIDATE_MAIN", "0") == "1"
         self.candidate_lead = int(os.environ.get("AMG_CANDIDATE_LEAD", "0") or 0)
         self.discovery_lane = os.environ.get("AMG_DISCOVERY_LANE", "").strip().upper()
         self.discovery_n = int(os.environ.get("AMG_DISCOVERY_N", "30"))
+        self.discovery_read_max = max(int(os.environ.get("AMG_DISCOVERY_READ_MAX", "0") or 0), 0)
+        #   AMG_FINDING_KIND=1            the evidence kind of a claim follows the finding: a gene
+        #                                 result with a variant (rs number, star or HLA allele) is
+        #                                 germline evidence, whatever kind the publication as a
+        #                                 whole was given. By default the kind of the publication
+        #                                 (a vote over its text parts) is used for every gene, and
+        #                                 a variant result in a study that also measures plasma
+        #                                 proteins counted half and made no candidate (plan 13.6).
+        self.finding_kind = os.environ.get("AMG_FINDING_KIND", "0") == "1"
+        self.digest_title_only = os.environ.get("AMG_DIGEST_TITLE_ONLY", "0") == "1"
         self.discovery_stats: dict = {}
         self.trace_block = int(os.environ.get("AMG_TRACE_BLOCK", "0"))
         self.read_budget: Dict[str, dict] = {}
@@ -2598,8 +2619,16 @@ class AMG_RAG_System:
             # publications the iterative run reads before its rounds), then the best-ranked
             # result of every other query, then the second-ranked, ... -- so the budget is
             # spread over all first-pass queries instead of ending inside the entity stages.
-            return sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] in (2, -1) else 0))
-        return sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] == -1 else 0))
+            out = sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] in (2, -1) else 0))
+        else:
+            out = sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] == -1 else 0))
+        if self.discovery_read_max > 0:
+            # AMG_DISCOVERY_READ_MAX: the lane's hits beyond the first N go behind the other stages
+            lane = [d for d in out if d["_rank"] == -1]
+            if len(lane) > self.discovery_read_max:
+                rest = [d for d in out if d["_rank"] != -1]
+                out = lane[:self.discovery_read_max] + rest + lane[self.discovery_read_max:]
+        return out
 
     @staticmethod
     def _study_type_from_pubtypes(pub_types: List[str]) -> str:
@@ -2651,10 +2680,16 @@ class AMG_RAG_System:
             paras, source, ref = ft["paragraphs"], ft["via"], f"PMID:{pmid}/{ft['pmcid']}"
         else:
             abstract = art.get("abstract") or ""
-            if not abstract:
+            title = " ".join(str(art.get("title") or paper.get("title") or "").split())
+            if abstract:
+                paras, source, ref = ([{"text": abstract, "section": "Abstract"}],
+                                      "abstract", f"PMID:{pmid}")
+            elif self.digest_title_only and len(title.split()) >= 4:
+                # AMG_DIGEST_TITLE_ONLY: PubMed holds no abstract (a letter, an editorial); the
+                # title is the only text, and for a letter it states the finding
+                paras, source, ref = [{"text": title, "section": "Title"}], "title", f"PMID:{pmid}"
+            else:
                 return None
-            paras, source, ref = ([{"text": abstract, "section": "Abstract"}],
-                                  "abstract", f"PMID:{pmid}")
 
         # A long article cannot be sent to the model in full, so the batches are ranked and the
         # most promising ones read first. Ranking by question-keyword density (the first
@@ -2699,7 +2734,7 @@ class AMG_RAG_System:
         # AMG_DIGEST_TABLES: the tables follow the paragraphs as further text parts. A long
         # table gives many parts; the most finding-dense AMG_DIGEST_TABLE_PARTS are kept.
         n_tables = n_table_parts = 0
-        if self.digest_tables and source != "abstract" and ft.get("tables"):
+        if self.digest_tables and ft and source not in ("abstract", "title") and ft.get("tables"):
             parts = self._table_parts(ft["tables"])
             n_tables = len(ft["tables"])
             if len(parts) > self.digest_table_parts:
@@ -2832,6 +2867,7 @@ class AMG_RAG_System:
         study_types, sup_genes, ref_genes = [], [], []
         drugs_studied, kinds = [], []
         findings: List[dict] = []            # reading call v2: one entry per gene result
+        no_direction: List[dict] = []        # findings whose word states neither direction (kept for the record only)
         ctx_fields: Dict[str, str] = {}      # population / cancer_type / endpoint / dose / direction
         for batch, res in zip(job["batches"], results):
             if res is None:
@@ -2842,6 +2878,8 @@ class AMG_RAG_System:
                 word = str(f.get("finding") or "").strip().lower().replace(" ", "_")
                 neg = word.startswith(("not", "no_", "non", "null")) or word in ("no", "none")
                 if not neg and not word.startswith("assoc"):
+                    if word and len(no_direction) < 20:
+                        no_direction.append({"gene": str(f.get("gene") or "")[:40], "finding": word[:40]})
                     continue                     # neither direction stated: no claim
                 basis = str(f.get("basis") or "").strip().lower()
                 for g, allele in self._split_genes(f.get("gene")):
@@ -2885,6 +2923,20 @@ class AMG_RAG_System:
             if kind and kind != "unknown":
                 kinds.append(kind)
 
+        if source == "title":
+            # AMG_DIGEST_TITLE_ONLY: with one line of text the model also answers from what it
+            # knows of the topic (a title without a gene gave "HLA-B, HLA-A" on the development
+            # slice). A gene stays only when the title names it ("DRB1" counts for "HLA-DRB1").
+            title_up = str(paras[0]["text"]).upper().replace("\u2217", "*")
+
+            def _in_title(g: str) -> bool:
+                g = str(g or "").upper()
+                forms = [g] + ([g[4:]] if g.startswith("HLA-") and len(g) > 5 else [])
+                return any(re.search(r"(?<![A-Z0-9])" + re.escape(f) + r"(?![A-Z0-9])", title_up)
+                           for f in forms if f)
+            findings = [f for f in findings if _in_title(f["gene"])]
+            sup_genes = [g for g in sup_genes if _in_title(g)]
+            ref_genes = [g for g in ref_genes if _in_title(g)]
         if findings:
             # One direction per gene and publication: the publication's own results decide
             # (associated when any of its variants is), a result cited from earlier work
@@ -2921,6 +2973,8 @@ class AMG_RAG_System:
                                               if p.get("section") == "Table"))
         if self.digest_prompt == "v2":
             extra["gene_findings"] = findings[:4 * max(1, self.digest_max_genes)]
+            if no_direction:                 # not used by any step; shows what the filter above drops
+                extra["findings_no_direction"] = no_direction
         return {
             **extra,
             "ref": ref, "pmid": pmid, "title": paper.get("title", ""),
@@ -3067,6 +3121,9 @@ class AMG_RAG_System:
             para_ref = (d["paragraphs"][0]["ref"] if d.get("paragraphs") else d["ref"])
             match = self._drug_match(d.get("drugs_studied") or [], q_drug)
             outcome = self._outcome_key(d.get("endpoint", ""), q_outcome)
+            # AMG_FINDING_KIND: genes of this publication with a variant in one of their findings
+            with_variant = ({str(f.get("gene") or "").upper() for f in d.get("gene_findings") or []
+                             if str(f.get("variant") or "").strip()} if self.finding_kind else set())
             for gene, stance in ([(g, "supports") for g in d.get("genes_supported", [])]
                                  + [(g, "refutes") for g in d.get("genes_refuted", [])]):
                 if match == "mismatch":
@@ -3080,7 +3137,9 @@ class AMG_RAG_System:
                     ref=para_ref, pmid=d.get("pmid", ""), source="PubMed",
                     direction=d.get("direction", ""),
                     text=(d.get("summary") or "")[:200],
-                    outcome=outcome, evidence_kind=d.get("evidence_kind", "unknown"),
+                    outcome=outcome,
+                    evidence_kind=("germline_variant" if str(gene).upper() in with_variant
+                                   else d.get("evidence_kind", "unknown")),
                     drug_match=match, proposed_via=d.get("proposed_via", ""),
                     symbol_status=(self.genes.status(gene) if self.genes is not None else ""),
                     population=d.get("population", ""), cancer_type=d.get("cancer_type", ""),

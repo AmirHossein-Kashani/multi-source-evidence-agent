@@ -32,7 +32,7 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
 | 6 | 11-22 to 11-24 | Does the second reading step improve the final answer? | No (19 and 20 against 28 and 17 of 68). The gain reaches the ledger and not the answer. |
 | 7 | 11-26 | Repair of the step from the ledger to the answer: a list matched to the question | Same correct genes with half the genes; confirmed share 43% to 44% against 20% to 26%; level with PaperQA2, not ahead. |
 | 8 | 11-27 | Where are the items lost now? | In the search: the gold publication is found for 33% to 47% of the items. |
-| 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Slice 2019 (development): 19 of 45 items with 71% confirmed, against 16 to 17 with 26% to 43% (earlier system) and 10 with 62% to 75% (PaperQA2 on the same publications). Slice 2022 running. |
+| 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Development: 19 to 21 of 45 items with 75% to 77% confirmed (slice 2019) and 36 to 39 of 68 with 49% to 50% (slice 2022); earlier system 16 to 22 items with 20% to 44%. PaperQA2 on the same publications: 10 to 12 and 24 to 36 items. Ahead of PaperQA2 on items on slice 2019, not separated on slice 2022. PubMed's relevance order found to be unstable. |
 | 10 | planned | Unseen test on slice 2016 with rules written before the run | Not started. |
 
 ## Step 1. First design (2026-11-17)
@@ -195,10 +195,68 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
   +0.39]; confirmed share -0.04 [-0.24, +0.20] and +0.09 [-0.20, +0.28]; level at equal list
   length. This is a development result: the lane, the judge and the condition were made with
   these questions in view.
+- **PaperQA2 with the date of the tables in its question (job 28843100, 6 minutes, `eq`):**
+  our system has the date in its search, PaperQA2 did not know it. With one sentence after the
+  question (`extbase/make_date_questions.py`) PaperQA2 names 12 of 45 items with 35 genes and
+  86% confirmed (without the date: 10, 40 genes, 75%). This is the stricter comparison and is
+  run on slice 2016 whatever the list uses.
+- **Date condition per publication (changed after that result, by replay):** in its first form
+  a gene of an older study passed when a later study only cited it (clozapine: four genes of a
+  2016 study). Now the main-finding and leading-finding conditions are tested on the
+  publications after the date of the tables only. `disc` with date + leading-finding: 19
+  items, 73 genes, 75% confirmed. Minus PaperQA2 with the date: items +0.16 [-0.00, +0.36],
+  confirmed share -0.10 [-0.26, +0.16]; at equal list length 86% against 86% and 8 against 12
+  correct genes (-0.09 [-0.23, +0.00]).
+- **Where the named genes of an answer come from (slice 2019, date + leading-finding):** list
+  60 genes (48 confirmed, 19 correct); `risk_genes` field 2 (0 confirmed); answer text only 11
+  (7 confirmed, 0 correct), of which 9 are rs numbers that the scorer's vocabulary counts as
+  names. The scorer is the same for every system and was left as it is.
 - **Tools added:** `score_disc.bash` (replays of the list conditions, scores, funnel, equal
   list length against PaperQA2), `eval_discovery.py`, `extbase/make_date_questions.py`.
-- **Run on slice 2022:** job 28818420 started 05:46 after its limit was lowered to 1 h 45
-  (follow-up 28818421). (Result to be filled; plan 13.6.)
+- **Run on slice 2022 (jobs 28818420 and 28818421, 33 questions; `v6_test/`):** job 28818420
+  started 05:46 after its limit was lowered to 1 h 45 and reached the limit with 25 questions
+  done; 28818421 did the other 8 (07:32 to 08:20). 6 of 6,386 reading calls gave no record.
+  - The gold publication is retrieved for 57 of 68 items (stored runs: 27), 33 by the lane
+    only. Lane B matters here: 13 of the 36 listed items come from a publication that only
+    lane B found.
+  - `disc` names 35 of 68 items with 127 genes, 37% confirmed. With date + leading-finding:
+    36 items, 94 genes, 50%. Stored runs: 18 to 22 items, 20% to 44%.
+  - Losses: 11 search, 6 found and not read, 8 reading, 2 not a candidate, 2 judge, 4 at K.
+- **PaperQA2 on the publications of the slice-2022 run (job 28850125, 47 minutes):** 25
+  (`eq`), 26 (`ret`), 24 (`eq` with the date) and 36 (`ret` with the date) of 68 items, 52% to
+  61% confirmed. Our list (K = 20: 39 items, 102 genes, 49%) minus PaperQA2: items +0.21,
+  +0.19, +0.22, +0.04, every interval with zero inside; confirmed share -0.03 to -0.12, zero
+  inside; at equal list length 21 against 25 correct genes on `eq` (-0.06 [-0.12, -0.01]).
+  On slice 2019 with K = 20: items +0.24, +0.24, +0.20, every interval above zero.
+- **Three defects found on the slice-2022 run and corrected behind switches (no model call
+  for the analysis):**
+  - The lane filled the 36 reading places of a drug with much literature, and a gold
+    publication of the gene-anchored search (5 items) was not read. `AMG_DISCOVERY_READ_MAX=24`
+    (queue simulation on the stored evidence logs: 57 against 52 item publications read on
+    slice 2022, 26 against 26 on slice 2019).
+  - 29 of 1,531 read publications have no abstract and no full text; one is a gold
+    publication. `AMG_DIGEST_TITLE_ONLY=1` reads the title; a gene stays only when the title
+    names it (the first form gave genes from the model's memory).
+  - A variant result in a study rated as a protein-marker study made no candidate.
+    `AMG_FINDING_KIND=1`: a result with a variant is germline evidence (simulation: one more
+    correct gene on slice 2022, no other new gene in the lists).
+- **List length:** with the two list conditions K = 10 cuts 4 of 55 lists, and the cut genes
+  are confirmed like the kept ones. K = 20: 21 and 39 items in place of 19 and 36 (replay).
+- **Check runs of the reading switches (jobs 28847477 and 28850135, 47 and 57 minutes):** the
+  questions whose reading queue changes, 9 of slice 2019 and 11 of slice 2022, run again
+  (`v6b_dev/`, `v6b_test/`; `merge_rerun.py`). The in-run list equals the replay for 20 of 20
+  questions; the reading order equals the simulated queue for 20 of 20.
+- **Finding: the relevance order of PubMed is not stable.** Four identical search calls,
+  seconds apart, gave three different lists of 30 (21 to 22 in common). Between the first runs
+  and the check runs 81% to 84% of the lane hits and 66% to 67% of the read publications are
+  the same. A gold publication was place 6 of the lane in one run and not found in the next.
+  Slice 2022, merged check run against first run: 41 against 36 items (+0.07 [-0.06, +0.25]).
+  Consequence: comparisons of settings are made inside one run (replay, simulation); PaperQA2
+  on the publications of a run is not affected; one run counts on slice 2016.
+- **Decision:** configuration frozen in plan 13.7 (lane `AB`, 36 publications with at most 24
+  for the lane, title-only reading, evidence kind of the finding, list = rule of step 7 + date
+  + leading-finding with N = 3, K = 20). A stable search is the next change that the system
+  needs; it is left for after the test.
 
 ## Step 10. Unseen test on slice 2016 (planned)
 

@@ -1368,12 +1368,16 @@ need a filter before they are read.
 | `AMG_CANDIDATE_AFTER=<last day of the tables>` | Date condition of the candidate list: a gene stays only when one of its on-question publications became public after that day. |
 | `AMG_CANDIDATE_MAIN=1` | Main-finding condition: a gene stays only when the title or the abstract of an on-question publication names it. |
 | `AMG_CANDIDATE_LEAD=N` | Leading-finding condition, added after the run on slice 2019 (13.6): a gene stays only when it is a main finding or one of the first N genes of an on-question reading record; equal candidates are ordered by that position. |
+| `AMG_DISCOVERY_READ_MAX=N` | Added after the run on slice 2022 (13.6): at most N of the lane's publications are read before the publications of the other stages; the lane's further hits follow them and are read when places are left. |
+| `AMG_DIGEST_TITLE_ONLY=1` | Added after the run on slice 2022 (13.6): a publication without an abstract and without a full text is read from its title (at least four words); by default it takes a reading place and gives no record. A gene of such a record stays only when the title names it. |
+| `AMG_FINDING_KIND=1` | Added after the run on slice 2022 (13.6): the evidence kind of a claim follows the finding; a gene result with a variant is germline evidence, whatever kind the publication as a whole was given. |
 | (no switch) | Every article record and every reading record holds `first_date`, the earliest of the PubMed entry date, the electronic publication date and the issue date (the rule of `pmid_dates.py`). |
 
 Run condition `disc` of `BENCH_STAGE=holdout2`: a single pass (no rounds, no path proposals,
 no budget file), reading limit `H2_READ` = 36 publications per question (lane first, then the
 gene-anchored search of the earlier runs), second reader, list rule of 12.2 with `model2`,
-K = 10; `H2_RULE_AFTER=1`, `H2_RULE_MAIN=1` and `H2_RULE_LEAD=N` add the conditions.
+K = 10; `H2_RULE_AFTER=1`, `H2_RULE_MAIN=1` and `H2_RULE_LEAD=N` add the conditions;
+`H2_LANE_READ=N`, `H2_TITLE_ONLY=1` and `H2_FINDING_KIND=1` set the three later switches.
 `replay_answer_step.py` has `--judged trace`, `--after`, `--main` and `--lead`, so the
 conditions are compared on one run by replay (`score_disc.bash` does this and scores).
 `H2_SET=custom` with `H2_DIR` and `H2_CUT` runs any slice. `extbase/make_date_questions.py`
@@ -1384,7 +1388,7 @@ The date condition uses the date of the tables. The system has this date (it is 
 since that date. PaperQA2 does not get the date in the runs of sections 10 to 12, so a
 comparison with the date condition also runs PaperQA2 with the date in its question (13.5).
 
-Offline test: `tests/test_candidate_rule.py` (parts 2 to 4).
+Offline test: `tests/test_candidate_rule.py` (parts 2 to 5).
 
 ### 13.4 Questions
 
@@ -1576,8 +1580,288 @@ on any measure (the interval of the items difference touches zero). This is a de
 query, the judge and the leading-finding condition were all made with these questions in view,
 so it says that the parts work together and nothing about new questions.
 
-**Run on slice 2022** (to be filled).
+**Run on slice 2022** (jobs 28818420, 05:46 to 07:31, stopped at its limit with 25 questions
+done, and 28818421, 07:32 to 08:20, the other 8; the same settings as the run on slice 2019;
+33 questions; 6 of 6,386 reading calls gave no valid record; `results/holdout/v6_test/`). Per
+question: 38.6 publications retrieved, 31.8 read, lane A 14.5 hits, lane B 26.8 further hits of
+which the judge kept 2.1.
 
-### 13.7 Frozen configuration for slice 2016 (to be filled before the first job on it)
+Where the 68 items go:
+
+| step | items |
+|---|---|
+| gold publication retrieved | 57 (lane A 30, lane B 22; 33 by the lane only) |
+| gold publication read | 51 |
+| gene in the ledger | 45 |
+| gene a candidate | 41 |
+| a supporting publication judged on the outcome | 39 |
+| gene in the list | 35 |
+
+The 33 items that the list does not hold, by the first step that lost them: 11 in the search,
+6 found and not read, 8 in the reading step, 2 not a candidate, 2 at the judge, 4 at the cut to
+K = 10. On this slice lane B matters: of the 36 items in the list with the two conditions, 13
+come from a publication that only lane B found (10 of them are one study of vincristine), 7
+from one that only lane A found, 16 from one that the gene-anchored search found too.
+
+Scores (68 items; `iter` and `single` are the stored runs of section 11 on the same questions):
+
+| system | items named | genes | confirmed |
+|---|---|---|---|
+| `disc`, list of 12.6 with the new judge | 35 | 127 | 47 (37%) |
+| `disc` + date condition (replay) | 36 | 112 | 48 (43%) |
+| `disc` + main-finding condition (replay) | 35 | 88 | 45 (51%) |
+| `disc` + leading-finding condition, N = 3 (replay) | 35 | 102 | 46 (45%) |
+| `disc` + date + leading-finding (replay) | 36 | 94 | 47 (50%) |
+| `disc` + date + main-finding (replay) | 36 | 83 | 46 (55%) |
+| `iter`, first rule (section 11) | 20 | 164 | 42 (26%) |
+| `iter`, rule of 12.6 | 18 | 75 | 32 (43%) |
+| `single`, first rule | 19 | 169 | 34 (20%) |
+| `single`, rule of 12.6 | 22 | 80 | 35 (44%) |
+
+`disc` with date + leading-finding minus the stored runs (paired, 33 questions, B = 5,000):
+items +0.24 [-0.07, +0.47] (`iter`, first rule) and +0.21 [-0.12, +0.46] (`single`, rule of
+12.6); confirmed share +0.24 [+0.06, +0.44] and +0.06 [-0.12, +0.27]. The item intervals are
+wide because one question holds 10 of the 36 items.
+
+The conditions on the two slices together: date + leading-finding loses no item on either
+slice (19 and 36 against 19 and 35 without a condition) and raises the confirmed share from
+58% to 75% and from 37% to 50%. The main-finding condition gives a higher share on slice 2022
+and loses 5 of 19 items on slice 2019. N of the leading-finding condition: on slice 2022 every
+N keeps the 35 items (list alone: N = 1 82 genes with 54% confirmed, N = 3 93 genes with 48%);
+N = 3 stays, because slice 2019 needs it. Listed genes beyond the old tables by class on the
+two `disc` runs together: main finding 131 genes, 63% confirmed, 49 correct; not main and one of
+the first 3 of a record 26, 42%, 5; later in a record 46, 9%, 1.
+
+**Two defects of the reading queue, found on this run (no model call).**
+
+1. *The lane takes the reading places.* The queue was: the lane's publications, then the ones
+   of the gene-anchored search, 36 in all. With 30 results per lane query the lane fills the
+   queue for a drug with much literature (9 of 33 questions with 30 or more lane publications).
+   For irinotecan and neutropenia the gold publication (5 items) was the second hit of the
+   gene-anchored search and was not read. The queue of every question was built again from the
+   stored evidence log (it equals the stored reading order for all 55 questions of the two
+   runs), and other queue rules were applied to it; counted: items whose gold publication is
+   among the 36 read.
+
+   | queue rule | slice 2019 (46 gene-publication pairs) | slice 2022 (68) |
+   |---|---|---|
+   | as run (lane first) | 26 | 52 |
+   | lane at most 27 | 26 | 57 |
+   | lane at most 24 | 26 | 57 |
+   | lane at most 21 | 27 | 56 |
+   | lane at most 18 | 24 | 43 |
+   | lane and other publications in turn, 2 to 1 | 26 | 57 |
+   | lane and other publications in turn, 1 to 1 | 24 | 43 |
+   | lane first, limit 48 | 27 | 57 |
+   | every retrieved publication | 27 | 57 |
+
+   A limit of 24 for the lane (`AMG_DISCOVERY_READ_MAX=24`, `H2_LANE_READ=24`) reads every
+   retrieved gold publication of slice 2022 at no added cost and leaves the gene-anchored search
+   the 12 places that it had as its whole reading limit in the earlier system. Below 21 the
+   lane loses its own gold publications.
+2. *A publication without an abstract.* 29 of the 1,531 publications that the two runs read
+   have no abstract in PubMed and no full text in PMC (letters, editorials). They took 36
+   reading places and gave no record. One is a gold publication (sulfasalazine, "Association of
+   HLA-A*11:01, HLA-B*39:01, and HLA-B*56:03 with salazosulfapyridine-induced cutaneous adverse
+   drug reactions"). With `AMG_DIGEST_TITLE_ONLY=1` (`H2_TITLE_ONLY=1`) the title of such a
+   publication is read as its text.
+
+Left as they are: the reading losses on abstracts (valproic acid: the abstract names four
+genes, the record holds one; four items of publications of which only the abstract was read,
+and for three of them the abstract does not name the gene) and symbols that are aliases
+(`GARS` for `GARS1`, `NRF2`). A third defect, the evidence kind of a finding, is below. The reading record now
+holds `findings_no_direction` (gene results whose word is neither "associated" nor a negation;
+they were dropped without a trace before), a record only.
+
+**List length K, checked by replay on the two runs with date + leading-finding.** With the two
+conditions an answer names 6 genes on average and K = 10 cuts the list of four of the 55
+questions.
+
+| K | slice 2019: items, genes, confirmed | slice 2022 |
+|---|---|---|
+| 10 | 19, 73, 75% | 36, 94, 50% |
+| 15 | 19, 79, 77% | 39, 102, 49% |
+| 20 | 21, 84, 77% | 39, 102, 49% |
+
+The genes that K = 10 cuts are confirmed at the rate of the ones it keeps (13 of 19), because
+the conditions and no longer the confidence order decide what is listed. Both gains come from
+questions on vincristine (one many-gene study each). Stated plainly: when this was looked at,
+limit (a) of 13.4 was known, that one question of slice 2016 has 13 items.
+
+**PaperQA2 on the publications of the slice-2022 run** (job 28850125, 47 minutes, one full
+H100; corpora `v6_test_disc_eq` with 697 publications, 431 with full text, and
+`v6_test_disc_ret` with 1,252; all four question sets in one job, `EQ_RUNS` entries with a
+fourth field `date`). 68 items:
+
+| system | items named | genes | confirmed |
+|---|---|---|---|
+| `disc` + date + leading-finding, K = 10 | 36 | 94 | 47 (50%) |
+| `disc` + date + leading-finding, K = 20 | 39 | 102 | 50 (49%) |
+| PaperQA2, publications read (`eq`) | 25 | 56 | 30 (54%) |
+| PaperQA2, publications retrieved (`ret`) | 26 | 63 | 33 (52%) |
+| PaperQA2 `eq`, date in the question | 24 | 56 | 31 (55%) |
+| PaperQA2 `ret`, date in the question | 36 | 67 | 41 (61%) |
+
+`disc` with K = 20 minus PaperQA2 (paired, 33 questions, B = 5,000; the same four orders):
+items +0.21 [-0.06, +0.46], +0.19 [-0.06, +0.44], +0.22 [-0.02, +0.47], +0.04 [-0.08, +0.18];
+confirmed share -0.05 [-0.18, +0.11], -0.03 [-0.19, +0.14], -0.06 [-0.21, +0.09], -0.12 [-0.25,
++0.01]. Equal list length (first m genes of our list): correct genes 21 against 25 (-0.06
+[-0.12, -0.01]), 23 against 26, 21 against 24, 32 against 36 (-0.06 [-0.16, +0.02]); confirmed
+share +0.04, +0.07, +0.03, +0.02, every interval with zero inside.
+
+With the date in its question and every retrieved publication, PaperQA2 names all 13 genes of
+the one vincristine study and reaches 36 items; on the other 32 questions it names 23 and our
+list 26. The four correct genes that PaperQA2 `eq` has more at equal list length are: one that
+our ledger did not make a candidate (`KCNAB1`, the evidence-kind defect below), one that the
+reading step recorded as not associated, one reading loss on an abstract, and one that our
+list holds in third place behind a confirmed gene.
+
+The same comparison on slice 2019 with K = 20 (21 items, 84 genes, 77% confirmed): items +0.24
+[+0.08, +0.45] (`eq`), +0.24 [+0.09, +0.44] (`ret`), +0.20 [+0.07, +0.40] (`eq` with the date);
+confirmed share +0.02, +0.15, -0.08, every interval with zero inside; equal list length level.
+
+On the two development slices the rules of 13.5 would read: slice 2019 ahead of PaperQA2 on
+items named, also with the date in its question, not separated on the confirmed share, level at
+equal list length; slice 2022 not separated on both measures (the item difference has the same
+sign) and behind in correct genes at equal list length against `eq`. Both are development
+results.
+
+**Third defect: the evidence kind of a finding.** The ledger halves the weight of a claim when
+the publication is rated as an expression or protein-marker study, and the rating is one vote
+over the text parts of the publication. A study of plasma proteins and of one variant
+(bevacizumab and hypertension, `KCNAB1` rs6770663, named in the title) was rated a
+protein-marker study, so its variant result made no candidate. With `AMG_FINDING_KIND=1`
+(`H2_FINDING_KIND=1`) a gene result with a variant is germline evidence. Simulated on the
+stored ledgers of the two runs (the candidate flag set for a gene with such a result and a
+study weight of 0.8 or more, then the replay): 3 further candidates on each slice; in the
+list with the two conditions one more gene on slice 2022, the correct one (40 of 68 items at
+K = 20), and no change on slice 2019.
+
+**Check run of the two reading switches on slice 2019** (job 28847477, 47 minutes; the 9
+questions whose queue changes with a lane limit of 24, run again with `H2_LANE_READ=24`,
+`H2_TITLE_ONLY=1` and the two list conditions set in the run; `results/holdout/v6b_dev/rerun/`;
+`merge_rerun.py` joins them with the 13 other questions of the first run into
+`results/holdout/v6b_dev/disc.jsonl`).
+
+- The list that the run made with the conditions equals the replay of the same conditions on
+  its rows for 9 of 9 questions, and the reading order equals the simulated queue for 9 of 9.
+- **The search of PubMed is not stable.** The first run and this run got different lane
+  results for the same query a few hours apart: 81% of the lane-A hits in common, 80% of all
+  retrieved publications, 66% of the publications read. Four identical `esearch` calls with
+  `sort=relevance`, seconds apart, gave three different lists of 30 (21 and 22 of 30 in
+  common; the query has 70 hits); `sort=pub_date` gave the same list twice. So a run reads a
+  partly random choice of the hits whenever a query has more hits than are taken, and two runs
+  of one configuration differ. On these 9 questions: the same 4 correct genes in both runs;
+  21 list genes in common of 26 and 29. Also the judge changes with its batch (one
+  publication judged on the question in one run and not in the other), and one publication
+  got a different reading record.
+- Consequences. (1) A difference of a few items between two runs is not evidence for a
+  setting; the settings of 13.7 rest on comparisons inside one run (replays, the queue
+  simulation). (2) PaperQA2 on the publications of a run is not affected: it reads the stored
+  publications of that run. (3) The comparison of `disc` with `iter` on slice 2016 holds this
+  variation on both sides.
+- The merged file against the first run (date + leading-finding, K = 10): 19 items in both, 75
+  genes with 69% confirmed against 73 with 75%. The publications that were read only because
+  of the limit gave 5 listed genes, none confirmed (clozapine `SLCO1B7` and
+  `SLCO1B3-SLCO1B7`; mercaptopurine `HLA-A`, `HLA-B`, `HLA-DPB1`) and no gold publication; the
+  other changes come from the different search results and judgements. So on slice 2019 the limit costs
+  some confirmed share and gains nothing; its reason is slice 2022 (table above).
+- Title-only reading gave 3 records in the 9 questions. One has two genes that the title does
+  not name (a title on allele testing for allopurinol gave `HLA-B` and `HLA-A`): with one line
+  of text the model answers from what it knows. Added after this run: a title-only record
+  keeps a gene only when the title names it ("DRB1" counts for `HLA-DRB1`).
+- `findings_no_direction`: 11 dropped results against 2,251 kept (4 "possible_association", 3
+  "earlier_work", 1 "protective", others once). The filter is not a relevant loss.
+
+**Check run on slice 2022** (job 28850135, 57 minutes; the 11 questions whose queue changes,
+the same switches as the check run on slice 2019; `results/holdout/v6b_test/rerun/`, merged
+with the 22 other questions into `results/holdout/v6b_test/disc.jsonl`).
+
+- The list of the run equals the replay for 11 of 11 questions; the reading order equals the
+  simulated queue for 11 of 11. Three title-only records, each with genes that the title names.
+- Search results against the first run: 84% of the lane-A hits in common, 80% of the retrieved
+  publications, 67% of the publications read. Four gold publications show the size of this
+  variation: irinotecan and neutropenia, not in the lane in the first run and second in the
+  lane in this run; rivaroxaban and hemorrhage, sixth in the lane and then not found at all;
+  azathioprine and leukopenia, place 22 and then place 26 of the lane; bevacizumab and
+  hypertension, fifth in the lane and then found by the gene-anchored search only.
+- Merged file against the first run (date + leading-finding): 41 items, 91 genes, 54%
+  confirmed against 36, 94, 50% at K = 10; 44, 99, 53% against 39, 102, 49% at K = 20. By
+  question: irinotecan +5 and cisplatin +2 (search and reading of this run), azathioprine -1
+  (place 26 of the lane, behind the limit of 24), rivaroxaban -1 (not found). The paired
+  difference of the two runs is +0.07 [-0.06, +0.25] in items: two runs of the system differ
+  by as much as some of the settings compared above.
+- What the limit of 24 did in the two draws of the search on slice 2022: first run (simulated)
+  five items more; this run one gold publication read because of it and one lost to it.
+  The limit stays: it keeps 12 places for the gene-anchored search, which holds gold
+  publications that the lane does not (33 of the 57 retrieved items of the first run came from
+  the lane only, 24 from the gene-anchored search or from both).
+- `findings_no_direction`: 30 dropped results against 2,137 kept (18 "earlier_work", 11
+  "unknown").
+
+A search that is stable from call to call (every hit of a query, an order made locally) is
+the next change that this system needs. It is not made before the test: it changes which
+publications both our system and PaperQA2 get, not how our system turns them into a list, and
+it would need full development runs.
+
+### 13.7 Frozen configuration for slice 2016 (written 2026-11-27, before the first job on it)
+
+Chosen on slices 2019 and 2022 only (13.6). No question, gold item or publication of slice 2016
+was run or looked at; known of it were the counts of 13.4, among them that one question holds
+13 of the 56 items.
+
+**`disc` (the system under test).**
+
+| setting | value | chosen because (13.6) |
+|---|---|---|
+| search lane | `AB`, 30 results per query | lane B gave 13 of the 36 listed items of slice 2022 and none on slice 2019 |
+| reading limit | 36 publications per question | unchanged since the smoke test |
+| lane's part of the reading queue | at most 24, then the gene-anchored search, then the lane's other hits (`H2_LANE_READ=24`) | queue simulation: every retrieved gold publication of slice 2022 is read (57 against 52), no loss on slice 2019 |
+| publication without an abstract | read from its title; a gene stays only when the title names it (`H2_TITLE_ONLY=1`) | 36 reading places of the two runs gave no record; one gold publication among them |
+| evidence kind | of the finding (`H2_FINDING_KIND=1`) | one correct gene more and no other new gene in the lists of the two runs (simulation) |
+| reading step | second reader (`H2_READER=v2`) | section 11 |
+| judge | `model2` (title, endpoint, abstract) | 13.3 |
+| list | rule of 12.2 + date condition (2016-12-31) + leading-finding condition with N = 3, set in the run (`H2_RULE_AFTER=1`, `H2_RULE_LEAD=3`) | no item lost on either slice; confirmed share 58% to 75% and 37% to 50% |
+| list length | K = 20 (`H2_K=20`) | with the two conditions K = 10 cuts 4 of 55 lists; the genes it cuts are confirmed at the rate of the kept ones (5 more correct genes) |
+| model, parallel work | Qwen2.5-14B, context 32,768, 8 slots, 3 runner processes with 6 workers each | as in every run of section 13 |
+
+```bash
+C=BENCH_STAGE=holdout2,H2_SET=custom,H2_DIR=dataset/ADR_DataSet_2016,H2_CUT=2016-12-31,H2_OUT=results/holdout/v7_2016,H2_READER=v2,H2_SHARDS=3,H2_WORKERS=6,OLLAMA_NUM_PARALLEL=8,OLLAMA_CONTEXT_LENGTH=32768
+sbatch --export=ALL,$C,H2_CONDS=disc+llmonly,H2_K=20,H2_LANE_READ=24,H2_TITLE_ONLY=1,H2_FINDING_KIND=1,H2_RULE_AFTER=1,H2_RULE_LEAD=3 --gres=gpu:h100:1 --time=02:15:00 run_bench_alliance.bash
+sbatch --dependency=afterany:<job above> --export=ALL,$C,H2_CONDS=iter,H2_ROUNDS=2,H2_K=10 --gres=gpu:h100:1 --time=02:00:00 run_bench_alliance.bash
+```
+
+(Limits of 2 h 15 and 2 h: a shorter job starts sooner. 19 questions need about 1 h 30 for
+`disc` and 1 h 25 for `iter`; a job that reaches its limit is continued by a second one.)
+
+**The other runs.** `llmonly`: the model alone (rule F4). `iter`: the settings of `v4_test`
+(two rounds, first candidate rule, K = 10, second reader), the system before sections 12 and
+13; it runs after `disc`, because two searching runs at one time pass the request limit of
+NCBI. PaperQA2: fixed pipeline with the settings of 10.3 on the publications that `disc` read
+(`eq`) and retrieved (`ret`), each with the plain question and with the date sentence of
+`extbase/make_date_questions.py` (2016-12-31). The dated run on `ret` is added to the plan of
+13.5: on slice 2022 it was the strongest form of PaperQA2.
+
+**Scoring.** `K=20 K2=10 bash score_disc.bash dataset/ADR_DataSet_2016 2016-12-31
+results/holdout/v7_2016 iter=results/holdout/v7_2016/iter.jsonl
+llmonly=results/holdout/v7_2016/llmonly.jsonl`. The rules of 13.5 are read on the row `disc`,
+the answer as the run made it. The list uses the date condition, so a claim of an advantage
+over PaperQA2 needs F2 and F3 against the two runs with the date in the question; if it holds
+only against the two runs without the date, the statement is the weaker one of 13.5.
+
+**Stated before the run.**
+
+- One run counts: the first complete run of each condition. PubMed's relevance order is not
+  stable (13.6), so a second run would differ; no run is repeated to get another result. A job
+  that stops is continued with the same settings (the runs resume).
+- Checks without consequence for the rules: the list of the run against the replay of the same
+  conditions on its rows (they must be equal); the reading order against the simulated queue.
+- Rows that are reported beside the main one and decide nothing: the same list at K = 10; the
+  list with no condition, with the leading-finding condition alone, and with date +
+  main-finding (replays).
+- Expected, from the two development slices: more items than PaperQA2 without the date; the
+  confirmed share not separated; PaperQA2 with the date and all retrieved publications close
+  to our list; equal list length level or slightly behind. With 19 questions and three
+  questions that hold 25 of the 56 items, "not separated" is the likely reading of most rules.
 
 ### 13.8 Result on slice 2016 (to be filled)

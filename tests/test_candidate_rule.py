@@ -203,13 +203,59 @@ assert log == [("PMID:11", "discovery:A", 0), ("PMID:12", "discovery:A", 1), ("P
 assert s7.discovery_stats == {"drug": "aspirin", "outcome": "peptic ulcer disease", "A": 2, "B": 2, "B_kept": 1}
 s7._log_evidence("reasoning", "q", [{"source": "PubMed", "ref": "PMID:99", "pmid": "99", "title": "T", "text": "T"}])
 assert [d["pmid"] for d in s7._papers_for_digest()] == ["11", "12", "13", "99"]       # the lane is read first
+s7.discovery_read_max = 2                                    # AMG_DISCOVERY_READ_MAX: the lane's third hit goes behind
+assert [d["pmid"] for d in s7._papers_for_digest()] == ["11", "12", "99", "13"]
+s7.discovery_read_max = 5                                    # fewer lane hits than the limit: no change
+assert [d["pmid"] for d in s7._papers_for_digest()] == ["11", "12", "13", "99"]
+s7.discovery_read_max = 0
+# AMG_DIGEST_TITLE_ONLY: a publication without abstract and full text is read from its title
+s7.pubmed._article_cache["77"] = {"pmid": "77", "title": "Association of HLA-A*11:01 with drug-induced skin reactions", "abstract": "", "pub_types": ["Letter"]}
+s7.pubmed.fetch_fulltext = lambda pmid, max_chars=0: None
+paper77 = {"pmid": "77", "title": "Association of HLA-A*11:01 with drug-induced skin reactions", "ref": "PMID:77"}
+assert s7._digest_prepare(Q, paper77) is None                # default: no text, no reading record
+s7.digest_title_only = True
+job77 = s7._digest_prepare(Q, paper77)
+assert job77["source"] == "title" and job77["ref"] == "PMID:77" and len(job77["batches"]) == 1
+assert job77["batches"][0][0][1] == {"text": "Association of HLA-A*11:01 with drug-induced skin reactions", "section": "Title"}
+# a title-only record keeps a gene only when the title names it (the model also answers from memory)
+res77 = {"gene_findings": [{"gene": "HLA-A", "variant": "*11:01", "finding": "associated", "basis": "this_study"},
+                           {"gene": "HLA-B", "variant": "*58:01", "finding": "associated", "basis": "this_study"}],
+         "relevant_paragraphs": [0], "summary": "HLA-A*11:01 and skin reactions", "study_type": "human_cohort"}
+rec77 = s7._digest_finish(job77, [res77])
+assert rec77["source"] == "title" and rec77["genes_supported"] == ["HLA-A"], rec77["genes_supported"]
+job79 = dict(job77, paras=[{"text": "Human leukocyte antigen DRB1\u221704:05 and drug-induced agranulocytosis", "section": "Title"}])
+rec79 = s7._digest_finish(job79, [{"gene_findings": [{"gene": "HLA-DRB1", "variant": "*04:05", "finding": "associated", "basis": "this_study"},
+                                                      {"gene": "HLA-A", "variant": "", "finding": "associated", "basis": "this_study"}],
+                                   "relevant_paragraphs": [0], "summary": "x", "study_type": "human_cohort"}])
+assert rec79["genes_supported"] == ["HLA-DRB1"], rec79["genes_supported"]
+s7.pubmed._article_cache["78"] = {"pmid": "78", "title": "[Digoxin].", "abstract": "", "pub_types": ["Review"]}
+assert s7._digest_prepare(Q, {"pmid": "78", "title": "[Digoxin].", "ref": "PMID:78"}) is None      # a title of fewer than four words says nothing
+s7.digest_title_only = False
 for k_ in ("AMG_DISCOVERY_LANE", "AMG_DISCOVERY_N", "AMG_PUBMED_AFTER"):
     os.environ.pop(k_)
 s8 = system("")
 assert s8.discovery_lane == "" and s8.candidate_after == "" and not s8.candidate_main        # defaults: off
-assert s8.candidate_lead == 0
+assert s8.candidate_lead == 0 and s8.discovery_read_max == 0 and not s8.digest_title_only
 import xml.etree.ElementTree as ET
 art = ET.fromstring("<PubmedArticle><MedlineCitation><Article><Journal><JournalIssue><PubDate><Year>2023</Year><Month>Feb</Month></PubDate></JournalIssue></Journal><ArticleDate><Year>2022</Year><Month>11</Month><Day>30</Day></ArticleDate></Article></MedlineCitation><PubmedData><History><PubMedPubDate PubStatus='entrez'><Year>2022</Year><Month>12</Month><Day>2</Day></PubMedPubDate></History></PubmedData></PubmedArticle>")
 assert amg.PubMedSearcher._first_public_date(art) == "2022-11-30"
 print("4. discovery lane OK")
+
+# ---- 5. evidence kind of a finding (AMG_FINDING_KIND) ---------------------------------------
+s9 = system("")
+s9.genes = None                                              # no symbol look-up in this test
+s9.paper_digests = [{
+    "pmid": "55", "ref": "PMID:55", "title": "Plasma VEGF-A and a variant in KCNAB1", "paragraphs": [],
+    "study_type": "clinical_trial", "evidence_kind": "protein_biomarker", "drugs_studied": ["aspirin"],
+    "endpoint": "peptic ulcer disease", "summary": "x", "genes_supported": ["KCNAB1", "VEGFA"], "genes_refuted": [],
+    "gene_findings": [{"gene": "KCNAB1", "variant": "rs6770663", "finding": "associated", "basis": "this_study"},
+                      {"gene": "VEGFA", "variant": "", "finding": "associated", "basis": "this_study"}]}]
+def cand9():
+    s9._build_gene_ledger(Q)
+    return {e["gene"]: (e["candidate"], e["evidence_kinds"]) for e in s9.gene_ledger if e["gene"] in ("KCNAB1", "VEGFA")}
+assert not s9.finding_kind                                   # default: the kind of the publication for every gene
+assert cand9() == {"KCNAB1": (False, ["protein_biomarker"]), "VEGFA": (False, ["protein_biomarker"])}, cand9()
+s9.finding_kind = True                                       # the gene with a variant is germline evidence
+assert cand9() == {"KCNAB1": (True, ["germline_variant"]), "VEGFA": (False, ["protein_biomarker"])}, cand9()
+print("5. evidence kind of a finding OK")
 print("CANDIDATE RULE TEST OK")

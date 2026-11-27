@@ -1,0 +1,313 @@
+diff --git a/AMG-with-KG.py b/AMG-with-KG.py
+index 4b11342..46b1f8e 100644
+--- a/AMG-with-KG.py
++++ b/AMG-with-KG.py
+@@ -908,6 +908,9 @@ class AMG_RAG_System:
+         #                                 of the tables).
+         #   AMG_CANDIDATE_MAIN=1          the list keeps a gene only when it is a main finding
+         #                                 (named in title or abstract) of such a publication.
++        #   AMG_CANDIDATE_LEAD=N          the list keeps a gene only when it is a main finding
++        #                                 or one of the first N genes that the reading step
++        #                                 recorded for such a publication (0 = off).
+         #   AMG_DISCOVERY_LANE=A|AB       a search that is not anchored on a gene of the tables:
+         #                                 A = drug + outcome + genetics words; B = drug +
+         #                                 genetics words + safety words, of which only the
+@@ -917,6 +920,7 @@ class AMG_RAG_System:
+         #                                 before every other publication.
+         self.candidate_after = os.environ.get("AMG_CANDIDATE_AFTER", "").strip()
+         self.candidate_main = os.environ.get("AMG_CANDIDATE_MAIN", "0") == "1"
++        self.candidate_lead = int(os.environ.get("AMG_CANDIDATE_LEAD", "0") or 0)
+         self.discovery_lane = os.environ.get("AMG_DISCOVERY_LANE", "").strip().upper()
+         self.discovery_n = int(os.environ.get("AMG_DISCOVERY_N", "30"))
+         self.discovery_stats: dict = {}
+@@ -3677,7 +3681,7 @@ class AMG_RAG_System:
+         top, trace = candidate_rule.rank_candidates(
+             self.gene_ledger, self.paper_digests, q_words, abstract_of, k=self.ledger_candidates,
+             judged=judged, after=self.candidate_after, date_of=date_of,
+-            require_main=self.candidate_main)
++            require_main=self.candidate_main, lead=self.candidate_lead)
+         if judged is not None:
+             trace["judged"] = judged          # pmid -> the model's judgement, for a replay
+         return top, trace
+diff --git a/candidate_rule.py b/candidate_rule.py
+index 95c8920..530ebb9 100644
+--- a/candidate_rule.py
++++ b/candidate_rule.py
+@@ -27,6 +27,11 @@ Refinements of 2026-11-27 (docs/HOLDOUT_PLAN.md section 13), all off by default:
+   after          keep a gene only when one of its on-question publications became public after
+                  a date (the date of the tables: what the literature added since then)
+   require_main   keep a gene only when it is a main finding of an on-question publication
++  lead=N         keep a gene only when it is a main finding or one of the first N genes that the
++                 reading step recorded for an on-question publication (`genes_supported` is in
++                 reading order: abstract first, then the text and the tables, so the first
++                 genes are the leading results of the study); ties at the cut then fall in
++                 this order and no longer in ledger order (section 13.6)
+   judge with abstract (AMG_OUTCOME_MATCH=model2)   the model sees the abstract too and judges
+                  five publications per call; the first judge saw the recorded endpoint and the
+                  title, and called "hemodynamic instability" another outcome than bradycardia
+@@ -96,6 +101,9 @@ def source_pmid(ref: str) -> str:
+     return ref.split("#")[0].split("/")[0].replace("PMID:", "").strip()
+ 
+ 
++NO_POSITION = 99      # a gene that the reading record does not hold in `genes_supported`
++
++
+ def _supporting_pmids(entry: dict) -> Set[str]:
+     refs = entry.get("supporting_refs")
+     if refs is None:                                   # result files written before 2026-11-21
+@@ -108,7 +116,7 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
+                     min_confidence: float = MIN_CONFIDENCE,
+                     judged: Optional[Dict[str, bool]] = None,
+                     after: str = "", date_of: Optional[Callable[[str], str]] = None,
+-                    require_main: bool = False) -> Tuple[List[str], dict]:
++                    require_main: bool = False, lead: int = 0) -> Tuple[List[str], dict]:
+     """The candidate list of the answer and a trace of how it was made.
+ 
+     gene_ledger     the ledger of the question (evidence_ledger.build_ledger), most confident first
+@@ -125,8 +133,11 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
+                     `first_date` is used when date_of gives nothing
+     require_main    a gene stays only when an on-question publication names it in its title
+                     or abstract
++    lead            N > 0: a gene stays only when it is a main finding or one of the first N
++                    genes in `genes_supported` of an on-question reading record; equal rows are
++                    then ordered by this position (0 = the first gene of a record)
+     Returns (genes, trace); trace = {"listed": [...], "off_question": n, "very_low": n,
+-    "not_after": n, "not_main": n, "candidates": n, "question_words": [...]}."""
++    "not_after": n, "not_main": n, "not_lead": n, "candidates": n, "question_words": [...]}."""
+     after = str(after or "").replace("/", "-")
+     digest = {str(d.get("pmid", "")): d for d in paper_digests or []}
+     groups: Dict[str, List[dict]] = {}
+@@ -148,7 +159,12 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
+         d = (date_of(pmid) if date_of else "") or (digest.get(pmid) or {}).get("first_date") or ""
+         return bool(d) and str(d).replace("/", "-") > after
+ 
+-    rows, off, low, old, side = [], 0, 0, 0, 0
++    def position(pmid: str, gene: str) -> int:
++        sup = [str(x).upper() for x in (digest.get(pmid) or {}).get("genes_supported") or []]
++        return sup.index(gene) if gene in sup else NO_POSITION
++
++    lead = max(int(lead or 0), 0)
++    rows, off, low, old, side, tail = [], 0, 0, 0, 0, 0
+     for rank, g in enumerate(cands):
+         es = groups[g]
+         pmids = set().union(*(_supporting_pmids(e) for e in es))
+@@ -168,17 +184,22 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
+         if require_main and not main:
+             side += 1
+             continue
++        pos = min(position(p, g) for p in rel) if lead else 0
++        if lead and not main and pos >= lead:
++            tail += 1
++            continue
+         rows.append({"gene": g, "main_finding": len(main), "on_question": len(rel),
+-                     "confidence": conf, "publications": rel, "rank": rank})
+-    rows.sort(key=lambda r: (-r["main_finding"], -r["on_question"], -r["confidence"], r["rank"]))
++                     "confidence": conf, "publications": rel, "rank": rank, "position": pos})
++    rows.sort(key=lambda r: (-r["main_finding"], -r["on_question"], -r["confidence"], r["position"], r["rank"]))
+     listed = rows[:max(k, 0)]
+     trace = {"candidates": len(cands), "off_question": off, "very_low": low,
+-             "not_after": old, "not_main": side, "after": after, "require_main": bool(require_main),
++             "not_after": old, "not_main": side, "not_lead": tail, "after": after,
++             "require_main": bool(require_main), "lead": lead,
+              "beyond_k": max(len(rows) - len(listed), 0),
+              "question_words": sorted(q_words),
+              "outcome_match": "model" if judged is not None else "words",
+-             "listed": [{x: r[x] for x in ("gene", "main_finding", "on_question", "confidence", "publications")}
+-                        for r in listed]}
++             "listed": [{x: r[x] for x in ("gene", "main_finding", "on_question", "confidence", "publications")
++                         + (("position",) if lead else ())} for r in listed]}
+     return [r["gene"] for r in listed], trace
+ 
+ 
+diff --git a/replay_answer_step.py b/replay_answer_step.py
+index 3a491ef..dd47b9f 100644
+--- a/replay_answer_step.py
++++ b/replay_answer_step.py
+@@ -6,7 +6,7 @@
+         [--abstracts DIR ...] [--k 10] [--fetch]
+         [--judged <outcome_match.json>]      # AMG_OUTCOME_MATCH=model (judge_outcome_match.py)
+         [--judged trace]                     # the judgements that the run itself stored
+-        [--after YYYY-MM-DD] [--main]        # the date and main-finding conditions (section 13)
++        [--after YYYY-MM-DD] [--main] [--lead N]   # the date, main-finding and leading-finding conditions (section 13)
+ 
+ No search, no reading and no model call here: for every stored result the candidate list is made
+ again from its `gene_ledger` and `paper_digests` with candidate_rule.rank_candidates, the rule
+@@ -88,6 +88,8 @@ def main():
+                     help="file of judge_outcome_match.py: the outcome match of the model in place of the words")
+     ap.add_argument("--after", default="", help="date condition: an on-question publication later than this day")
+     ap.add_argument("--main", action="store_true", help="main-finding condition")
++    ap.add_argument("--lead", type=int, default=0,
++                    help="leading-finding condition: main finding or one of the first N genes of a reading record")
+     ap.add_argument("--dates", default=os.path.join(HERE, "dataset", "pmid_dates.json"),
+                     help="pmid -> dates (pmid_dates.py), used where a reading record holds no first_date")
+     args = ap.parse_args()
+@@ -156,7 +158,7 @@ def main():
+             top, trace = candidate_rule.rank_candidates(r.get("gene_ledger", []), r.get("paper_digests", []),
+                                                         words, abstracts, k=args.k, judged=judged,
+                                                         after=args.after, date_of=date_of,
+-                                                        require_main=args.main)
++                                                        require_main=args.main, lead=args.lead)
+             if judged is not None and args.judged == "trace":
+                 trace["judged"] = judged
+             old = list(r.get("candidate_genes") or [])
+@@ -189,7 +191,8 @@ def main():
+                 f"AMG_CANDIDATE_RULE=question\n"
+                 f"AMG_OUTCOME_MATCH={'model' if args.judged else 'words'}\n"
+                 + (f"AMG_CANDIDATE_AFTER={args.after}\n" if args.after else "")
+-                + ("AMG_CANDIDATE_MAIN=1\n" if args.main else "") + f"# k={args.k}\n"
++                + ("AMG_CANDIDATE_MAIN=1\n" if args.main else "")
++                + (f"AMG_CANDIDATE_LEAD={args.lead}\n" if args.lead else "") + f"# k={args.k}\n"
+                 + (f"# judged={os.path.abspath(args.judged)}\n" if args.judged else ""))
+         if os.path.exists(src_env):
+             f.write("# --- settings of the source run ---\n" + open(src_env, encoding="utf-8").read())
+diff --git a/run_bench_alliance.bash b/run_bench_alliance.bash
+index 42f93ee..2125979 100644
+--- a/run_bench_alliance.bash
++++ b/run_bench_alliance.bash
+@@ -329,13 +329,15 @@ case "$STAGE" in
+                      # search, H2_READ publications per question in all (default 36). The
+                      # answer lists the candidates matched to the question, judged with the
+                      # abstract; H2_RULE_AFTER=1 adds the date condition, H2_RULE_MAIN=1 the
+-                     # main-finding condition. H2_LANE=A|AB, H2_LANE_N results per lane query.
++                     # main-finding condition, H2_RULE_LEAD=N the leading-finding condition.
++                     # H2_LANE=A|AB, H2_LANE_N results per lane query.
+                      ( phase13_env; common
+                        export AMG_DIGEST_MAX_PAPERS="${H2_READ:-36}"
+                        export AMG_DISCOVERY_LANE="${H2_LANE:-AB}" AMG_DISCOVERY_N="${H2_LANE_N:-30}"
+                        export AMG_CANDIDATE_RULE=question AMG_OUTCOME_MATCH=model2
+                        [ "${H2_RULE_AFTER:-0}" != "1" ] || export AMG_CANDIDATE_AFTER="$CUT"
+                        [ "${H2_RULE_MAIN:-0}" != "1" ] || export AMG_CANDIDATE_MAIN=1
++                       [ "${H2_RULE_LEAD:-0}" = "0" ] || export AMG_CANDIDATE_LEAD="$H2_RULE_LEAD"
+                        run_cond disc "$k" ) ;;
+         *) echo "unknown condition $1" ;;
+       esac
+diff --git a/score_disc.bash b/score_disc.bash
+index 787af71..489bdb5 100644
+--- a/score_disc.bash
++++ b/score_disc.bash
+@@ -7,29 +7,65 @@
+ #
+ # Login node, no model call: the list conditions are applied to the stored run by replay
+ # (replay_answer_step.py --judged trace). Written to <run folder>:
++#   disc_plain.jsonl                                           the run with no list condition
+ #   disc_after.jsonl, disc_main.jsonl, disc_after_main.jsonl   the run with the date condition,
+ #                                                              the main-finding condition, both
+-#   scores.md      every variant and every other result file against `disc`
++#   disc_lead.jsonl, disc_after_lead.jsonl                     the leading-finding condition
++#                                                              (LEAD=3), alone and with the date
++#   scores.md      every variant and every other result file against `disc` (the run as it was made)
+ #   funnel.md      where the gold items are found and lost (eval_discovery.py)
++#   equal_list.md  equal list length against PaperQA2 (eval_ledger_ranking.py --answer-order), when
++#                  the run folder holds PaperQA2 results on the publications of the run
++# PaperQA2 results of the run folder (paperqa_eq_disc.jsonl, paperqa_ret_disc.jsonl and the files
++# with the date in the question, paperqa_*_disc_date.jsonl) are added to the tables by themselves.
+ set -eu
+ D="${1:?slice folder}"; CUT="${2:?last day of the tables}"; O="${3:?run folder}"; shift 3
++LEAD="${LEAD:-3}"          # N of the leading-finding condition (plan 13.6)
+ KB="--questions $D/holdout_questions.jsonl --old-clinvar $D/clinicalVariants.tsv --old-rel $D/relationships.tsv"
+ RKB="--kb-clinvar $D/clinicalVariants.tsv --kb-rel $D/relationships.tsv"
+ R="--results $O/disc.jsonl $RKB --fetch --judged trace"
+-python replay_answer_step.py $R --out "$O/disc_after.jsonl" --after "$CUT" 2>&1 | grep "^\[replay\]"
+-python replay_answer_step.py $R --out "$O/disc_main.jsonl" --main 2>&1 | grep "^\[replay\]"
+-python replay_answer_step.py $R --out "$O/disc_after_main.jsonl" --after "$CUT" --main 2>&1 | grep "^\[replay\]"
++replay() { local out="$1"; shift; python replay_answer_step.py $R --out "$O/$out.jsonl" "$@" 2>&1 | grep "^\[replay\] [0-9]"; }
++replay disc_plain
++replay disc_after --after "$CUT"
++replay disc_main --main
++replay disc_after_main --after "$CUT" --main
++replay disc_lead --lead "$LEAD"
++replay disc_after_lead --after "$CUT" --lead "$LEAD"
++VARIANTS="disc_plain disc_after disc_main disc_after_main disc_lead disc_after_lead"
++PQ=""
++for f in "$O"/paperqa_eq_disc.jsonl "$O"/paperqa_ret_disc.jsonl "$O"/paperqa_eq_disc_date.jsonl "$O"/paperqa_ret_disc_date.jsonl; do
++  [ -s "$f" ] && PQ="$PQ $(basename "${f%.jsonl}")=$f"
++done
+ {
+   echo "# Condition \`disc\`: $O (docs/HOLDOUT_PLAN.md section 13)"; echo
+-  echo "\`disc\` = the run as it was made; \`disc_after\`, \`disc_main\`, \`disc_after_main\` = the same run with"
+-  echo "the date condition ($CUT), the main-finding condition, or both, applied by replay."; echo
+-  python eval_temporal_holdout.py disc="$O/disc.jsonl" disc_after="$O/disc_after.jsonl" disc_main="$O/disc_main.jsonl" \
+-    disc_after_main="$O/disc_after_main.jsonl" "$@" $KB --ci 5000 --ci-ref disc --cost
++  echo "\`disc\` = the run as it was made (its settings: disc.settings.env). The \`disc_*\` rows are the same run with"
++  echo "the list made again by replay: \`plain\` = no condition, \`after\` = the date condition ($CUT), \`main\` = the"
++  echo "main-finding condition, \`lead\` = the leading-finding condition (main finding or one of the first $LEAD genes"
++  echo "of a reading record). \`paperqa_eq_disc\` and \`paperqa_ret_disc\` = PaperQA2 on the publications that the run"
++  echo "read and retrieved; \`_date\` = with the date of the tables in its question."; echo
++  python eval_temporal_holdout.py disc="$O/disc.jsonl" $(for v in $VARIANTS; do echo "$v=$O/$v.jsonl"; done) \
++    $PQ "$@" $KB --ci 5000 --ci-ref disc --cost
+ } > "$O/scores.md" 2>/dev/null
+ {
+   echo "# Where the gold items are found and lost: $O"; echo
+-  python eval_discovery.py disc="$O/disc.jsonl" disc_after_main="$O/disc_after_main.jsonl" "$@" --questions "$D/holdout_questions.jsonl" --items
++  python eval_discovery.py disc="$O/disc.jsonl" disc_plain="$O/disc_plain.jsonl" disc_lead="$O/disc_lead.jsonl" "$@" \
++    --questions "$D/holdout_questions.jsonl" --items
+ } > "$O/funnel.md" 2>/dev/null
+-echo "scores: $O/scores.md  $O/funnel.md"
+-sed -n '1,14p' "$O/funnel.md"
+-grep -E "main measure|confirmed share" "$O/scores.md" | cut -c1-220 | head -30
++if [ -n "$PQ" ]; then
++  {
++    echo "# Equal list length against PaperQA2: $O"; echo
++    echo "The first m genes of our list against the m genes of PaperQA2, m = the number of genes that PaperQA2"
++    echo "names for the question (eval_ledger_ranking.py --answer-order, R4)."
++    for pq in $PQ; do
++      for v in disc $VARIANTS; do
++        echo; echo "## \`$v\` against \`${pq%%=*}\`"
++        python eval_ledger_ranking.py "$v=$O/$v.jsonl" --paperqa "${pq#*=}" --answer-order --ci 5000 $KB 2>/dev/null | sed -n '/### R4/,$p'
++      done
++    done
++  } > "$O/equal_list.md"
++  echo "scores: $O/scores.md  $O/funnel.md  $O/equal_list.md"
++else
++  echo "scores: $O/scores.md  $O/funnel.md"
++fi
++sed -n '1,8p' "$O/funnel.md"
++grep -E "main measure|confirmed share" "$O/scores.md" | cut -c1-220 | head -40
+diff --git a/tests/test_candidate_rule.py b/tests/test_candidate_rule.py
+index 3a81347..2651163 100644
+--- a/tests/test_candidate_rule.py
++++ b/tests/test_candidate_rule.py
+@@ -81,6 +81,17 @@ assert cr.rank_candidates(ledger, dig_d, w, lambda p: abstracts.get(p, ""), afte
+ assert cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), after="2019-12-31")[0] == []   # no date = not later
+ top_n, trace_n = cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), require_main=True)
+ assert top_n == ["EYA1", "CYP4F11"] and trace_n["not_main"] == 1 and trace["not_main"] == 0, (top_n, trace_n)
++# leading-finding condition: a main finding, or one of the first N genes of an on-question reading record
++dig_l = [dict(d, genes_supported=["EYA1", "KLF9", "ZNF1", "TTC7"]) if d["pmid"] == "2" else d for d in digests]
++led_l = ledger + [E("TTC7", ["PMID:2#p9"], conf=0.278), E("KLF9", ["PMID:2#p9"], conf=0.278)]   # ledger order: TTC7 first
++ab = lambda p: abstracts.get(p, "")
++assert cr.rank_candidates(led_l, dig_l, w, ab)[0] == ["EYA1", "CYP4F11", "ZNF1", "TTC7", "KLF9"]     # off: ledger order
++top_l, trace_l = cr.rank_candidates(led_l, dig_l, w, ab, lead=3)
++assert top_l == ["EYA1", "CYP4F11", "KLF9", "ZNF1"] and trace_l["not_lead"] == 1 and trace_l["lead"] == 3, (top_l, trace_l)
++assert [r["position"] for r in trace_l["listed"]] == [0, cr.NO_POSITION, 1, 2]      # CYP4F11: main finding, not in the record's list
++assert cr.rank_candidates(led_l, dig_l, w, ab, lead=1)[0] == ["EYA1", "CYP4F11"]
++assert cr.rank_candidates(led_l, dig_l, w, ab, lead=9)[0] == ["EYA1", "CYP4F11", "KLF9", "ZNF1", "TTC7"]   # ties in reading order
++assert "position" not in trace["listed"][0] and trace["not_lead"] == 0 and trace["lead"] == 0
+ pubs_a = cr.candidate_publications(ledger, digests, lambda p: abstracts.get(p, ""))
+ assert pubs_a[1]["abstract"] == "We found EYA1 (rs1) and CYP4F11." and "abstract" not in pubs[0]
+ prompt_a = cr.judge_prompt(Q, pubs_a[:2])
+@@ -150,7 +161,16 @@ for p_, d_ in dates.items():
+     s6.pubmed._article_cache.setdefault(p_, {})["first_date"] = d_
+ out6 = s6._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})
+ assert out6["candidate_genes"] == ["EYA1"] and "after the date of the curated tables" in out6["answer"], out6["candidate_genes"]
+-for k_ in ("AMG_OUTCOME_MATCH", "AMG_CANDIDATE_AFTER", "AMG_CANDIDATE_MAIN"):
++for k_ in ("AMG_CANDIDATE_AFTER", "AMG_CANDIDATE_MAIN"):
++    os.environ.pop(k_)
++# AMG_CANDIDATE_LEAD: ZNF1 is not a main finding and the reading record does not list it first
++os.environ["AMG_CANDIDATE_LEAD"] = "2"
++s6b = system("question"); s6b.llm = FakeLLM('{"1": "no", "2": "yes", "3": "yes", "4": "no"}')
++s6b.paper_digests = [dict(d_, genes_supported=["EYA1", "CYP4F11", "ZNF1"]) if d_["pmid"] == "2" else d_ for d_ in digests]
++out6b = s6b._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})
++assert s6b.candidate_lead == 2 and out6b["candidate_genes"] == ["EYA1", "CYP4F11"], out6b["candidate_genes"]
++assert out6b["candidate_trace"]["not_lead"] == 1
++for k_ in ("AMG_OUTCOME_MATCH", "AMG_CANDIDATE_LEAD"):
+     os.environ.pop(k_)
+ print("3. switch in the pipeline OK")
+ 
+@@ -175,6 +195,7 @@ for k_ in ("AMG_DISCOVERY_LANE", "AMG_DISCOVERY_N", "AMG_PUBMED_AFTER"):
+     os.environ.pop(k_)
+ s8 = system("")
+ assert s8.discovery_lane == "" and s8.candidate_after == "" and not s8.candidate_main        # defaults: off
++assert s8.candidate_lead == 0
+ import xml.etree.ElementTree as ET
+ art = ET.fromstring("<PubmedArticle><MedlineCitation><Article><Journal><JournalIssue><PubDate><Year>2023</Year><Month>Feb</Month></PubDate></JournalIssue></Journal><ArticleDate><Year>2022</Year><Month>11</Month><Day>30</Day></ArticleDate></Article></MedlineCitation><PubmedData><History><PubMedPubDate PubStatus='entrez'><Year>2022</Year><Month>12</Month><Day>2</Day></PubMedPubDate></History></PubmedData></PubmedArticle>")
+ assert amg.PubMedSearcher._first_public_date(art) == "2022-11-30"

@@ -149,19 +149,24 @@ case "$STAGE" in
     source $EXT/venv-paperqa/bin/activate
     export PAPERQA_AGENT=fake PAPERQA_TAG=equal
     for spec in ${EQ_RUNS:-v2_test:single:eq v2_test:single:ret v2_test:iter:eq v2_test:iter:ret v2_dev:single:eq v2_dev:single:ret v2_dev:iter:eq v2_dev:iter:ret}; do
-      IFS=: read -r RUN SETUP SCOPE <<< "$spec"
+      IFS=: read -r RUN SETUP SCOPE VARIANT <<< "$spec"
       # EQ_QUESTIONS=<file in the run folder> EQ_SUFFIX=<tag>: another wording of the questions on
       # the same corpora (plan 13.5: the date of the tables in the question), results in
-      # paperqa_<scope>_<setup><tag>.jsonl
-      ROOT="$EXT/holdout_equal/${RUN}_${SETUP}_${SCOPE}"; HO="results/holdout/$RUN"; NAME="paperqa_${SCOPE}_${SETUP}${EQ_SUFFIX:-}"
+      # paperqa_<scope>_<setup><tag>.jsonl. A fourth field `date` in a triple does the same for
+      # that entry only (questions_date.jsonl, tag _date), so one job holds both wordings.
+      QFILE="${EQ_QUESTIONS:-questions.jsonl}"; QTAG="${EQ_SUFFIX:-}"
+      [ "${VARIANT:-}" != "date" ] || { QFILE=questions_date.jsonl; QTAG=_date; }
+      ROOT="$EXT/holdout_equal/${RUN}_${SETUP}_${SCOPE}"; HO="results/holdout/$RUN"; NAME="paperqa_${SCOPE}_${SETUP}${QTAG}"
       [ -s "$ROOT/equal_corpus.json" ] || { echo "ERROR: no corpus for $spec (extbase/build_equal_corpus.py)"; continue; }
       { echo "# condition=$NAME corpus=$ROOT (per question: the publications that $HO/$SETUP.jsonl $( [ "$SCOPE" = eq ] && echo digested || echo retrieved ))"
         echo "# paper-qa $(pip show paper-qa 2>/dev/null | awk '/^Version/{print $2}'), agent=fake (search -> gather evidence -> answer), evidence_k=10, answer_max_sources=5, search_count=12, temperature 0, num_ctx 16384, embedding nomic-embed-text"
+        echo "# questions=$HO/$QFILE"
         env | grep -E '^(PAPERQA_|OLLAMA_NUM_PARALLEL|OLLAMA_CONTEXT_LENGTH|LLM_MODEL|EXT_STAGE|EQ_RUNS|EQ_QUESTIONS|EQ_SUFFIX)' | sort
       } > "$HO/$NAME.settings.env"
       echo "$(date '+%F %T') job=$SLURM_JOB_ID node=$(hostname) commit=$(git rev-parse --short HEAD 2>/dev/null)" >> "$HO/$NAME.jobs"
       echo "=== $(date '+%H:%M') $spec"
-      python -u extbase/run_paperqa_baseline.py --per-question-root "$ROOT" --input "$HO/${EQ_QUESTIONS:-questions.jsonl}" --out "$HO/$NAME.jsonl"
+      [ -s "$HO/$QFILE" ] || { echo "ERROR: no question file $HO/$QFILE for $spec"; continue; }
+      python -u extbase/run_paperqa_baseline.py --per-question-root "$ROOT" --input "$HO/$QFILE" --out "$HO/$NAME.jsonl"
     done
     ;;
   lightrag)
