@@ -146,7 +146,7 @@ def main():
                 # round, and the model's own candidate list / text when the fixed rule replaced
                 # them. Written only when the pipeline produced them.
                 for k in ("read_counts", "read_pmids", "ledger_trace", "candidate_genes_model", "answer_model",
-                          "candidate_trace"):
+                          "candidate_trace", "discovery"):
                     if k in result:
                         record[k] = result[k]
                 if result.get("error"):

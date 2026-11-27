@@ -329,6 +329,7 @@ class PubMedSearcher:
                         _xml_text(a) for a in art.findall(".//Abstract/AbstractText"))
                     journal = _xml_text(art.find(".//Journal/Title"))
                     year = art.findtext(".//JournalIssue/PubDate/Year") or ""
+                    first_date = self._first_public_date(art)
                     # PubMed's own design labels (Meta-Analysis, Case Reports, Retracted
                     # Publication, ...): a cross-check on the model's study-type call.
                     pub_types = [_xml_text(p) for p in
@@ -347,6 +348,7 @@ class PubMedSearcher:
                         "abstract": abstract,
                         "journal": journal,
                         "year": year,
+                        "first_date": first_date,
                         "doi": doi,
                         "pub_types": pub_types,
                         "text": f"[PMID {pmid}]{src_tag} {title} {abstract}".strip()[:2000],
@@ -356,8 +358,53 @@ class PubMedSearcher:
         # Return copies so callers (e.g. full-text upgrade) can't corrupt the cache.
         return [dict(self._article_cache[p]) for p in pmids if p in self._article_cache]
 
+    _MONTH_NO = {m: i + 1 for i, m in enumerate(
+        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+
+    @classmethod
+    def _first_public_date(cls, art) -> str:
+        """'YYYY-MM-DD': the earliest of the date the record entered PubMed, the electronic
+        publication date and the issue date (the rule of pmid_dates.py; a missing month or day
+        counts as 01). '' when the record carries no date."""
+        def iso(node) -> str:
+            if node is None:
+                return ""
+            y = (node.findtext("Year") or "").strip()
+            if not y.isdigit():
+                m = re.match(r"(\d{4})", (node.findtext("MedlineDate") or "").strip())
+                return f"{m.group(1)}-01-01" if m else ""
+            mo = (node.findtext("Month") or "1").strip()
+            mo = int(mo) if mo.isdigit() else cls._MONTH_NO.get(mo[:3].lower(), 1)
+            d = (node.findtext("Day") or "1").strip()
+            return f"{int(y):04d}-{mo:02d}-{int(d) if d.isdigit() else 1:02d}"
+        dates = [iso(art.find(".//JournalIssue/PubDate")), iso(art.find(".//Article/ArticleDate"))]
+        hist = {n.get("PubStatus"): n for n in art.findall(".//PubmedData/History/PubMedPubDate")}
+        dates.append(iso(hist.get("entrez") if hist.get("entrez") is not None else hist.get("pubmed")))
+        dates = [d for d in dates if d]
+        return min(dates) if dates else ""
+
     def search_detailed(self, query: str, max_results: int = 3) -> List[dict]:
         return self.fetch_by_pmids(self.search_pmids(query, max_results))
+
+    def search_after_detailed(self, query: str, max_results: int = 30) -> List[dict]:
+        """Records of one search restricted to publications after the date of the tables
+        (AMG_PUBMED_AFTER; without it a plain search), in PubMed's order. The discovery lane."""
+        term = f'({query}) AND ("{self.after}"[dp] : "3000"[dp])' if self.after else query
+        ck = ("after", term, max_results)
+        if ck not in self._search_cache:
+            try:
+                params = {"db": "pubmed", "term": term, "retmode": "xml", "retmax": max_results}
+                if self.sort:
+                    params["sort"] = self.sort
+                root = ET.fromstring(self._get(f"{self.base_url}/esearch.fcgi", params).text)
+                self._search_cache[ck] = [e.text for e in root.findall(".//Id") if e.text]
+            except Exception as e:
+                print(f"PubMed esearch error (discovery lane): {e}")
+                return []
+        pmids = self._search_cache[ck]
+        if self.after:
+            self.new_lane.update(pmids)
+        return self.fetch_by_pmids(pmids)
 
     def search(self, query: str, max_results: int = 3) -> List[str]:
         """Legacy contract: PMID-tagged abstract strings."""
@@ -853,6 +900,26 @@ class AMG_RAG_System:
         #                                 outcome words; a publication without a readable
         #                                 judgement falls back to the words. Default "words".
         self.outcome_match = (os.environ.get("AMG_OUTCOME_MATCH", "") or "words").strip().lower()
+        # Refinements of 2026-11-27 (docs/HOLDOUT_PLAN.md section 13), all off by default.
+        #   AMG_OUTCOME_MATCH=model2      the judge also sees the abstract; five publications
+        #                                 per call, a wording that fits any outcome type.
+        #   AMG_CANDIDATE_AFTER=YYYY-MM-DD  the list keeps a gene only when an on-question
+        #                                 publication became public after this day (the date
+        #                                 of the tables).
+        #   AMG_CANDIDATE_MAIN=1          the list keeps a gene only when it is a main finding
+        #                                 (named in title or abstract) of such a publication.
+        #   AMG_DISCOVERY_LANE=A|AB       a search that is not anchored on a gene of the tables:
+        #                                 A = drug + outcome + genetics words; B = drug +
+        #                                 genetics words + safety words, of which only the
+        #                                 publications that the judge puts on the outcome of
+        #                                 the question are kept. Both after AMG_PUBMED_AFTER,
+        #                                 AMG_DISCOVERY_N results per query (default 30), read
+        #                                 before every other publication.
+        self.candidate_after = os.environ.get("AMG_CANDIDATE_AFTER", "").strip()
+        self.candidate_main = os.environ.get("AMG_CANDIDATE_MAIN", "0") == "1"
+        self.discovery_lane = os.environ.get("AMG_DISCOVERY_LANE", "").strip().upper()
+        self.discovery_n = int(os.environ.get("AMG_DISCOVERY_N", "30"))
+        self.discovery_stats: dict = {}
         self.trace_block = int(os.environ.get("AMG_TRACE_BLOCK", "0"))
         self.read_budget: Dict[str, dict] = {}
         _bf = os.environ.get("AMG_READ_BUDGET_FILE", "").strip()
@@ -2500,6 +2567,8 @@ class AMG_RAG_System:
         Not capped here: _digest_papers caps the NEW papers it reads per call, so a later
         search round can add papers without the first round's cap shutting them out."""
         def rank_of(stage: str) -> int:
+            if stage == "discovery":
+                return -1
             if stage.startswith("reasoning"):
                 return 0
             return 1 if stage == "question_context" else 2
@@ -2525,8 +2594,8 @@ class AMG_RAG_System:
             # publications the iterative run reads before its rounds), then the best-ranked
             # result of every other query, then the second-ranked, ... -- so the budget is
             # spread over all first-pass queries instead of ending inside the entity stages.
-            return sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] == 2 else 0))
-        return sorted(best.values(), key=lambda d: d["_rank"])
+            return sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] in (2, -1) else 0))
+        return sorted(best.values(), key=lambda d: (d["_rank"], d["_q"] if d["_rank"] == -1 else 0))
 
     @staticmethod
     def _study_type_from_pubtypes(pub_types: List[str]) -> str:
@@ -2851,6 +2920,8 @@ class AMG_RAG_System:
         return {
             **extra,
             "ref": ref, "pmid": pmid, "title": paper.get("title", ""),
+            "first_date": ((getattr(self.pubmed, "_article_cache", None) or {}).get(pmid)
+                           or {}).get("first_date", ""),
             "source": source, "via": paper.get("via", ""),
             "proposed_via": paper.get("proposed_via", ""), "edge": paper.get("edge", ""),
             "n_paragraphs": len(paras), "batches_read": covered,
@@ -3393,6 +3464,8 @@ class AMG_RAG_System:
 
         # Paper-digest stage: read each retrieved paper, keep the paragraphs that bear on the
         # question, and reason over those instead of raw article text.
+        if self.discovery_lane:
+            self._discovery_search(question)
         if self._budget and self.search_rounds <= 0 and not self.path_discovery:
             self._spend_first_pass_budget(question)
         digest_context, ledger_context, cards_context = self._assess_base(question)
@@ -3489,6 +3562,71 @@ class AMG_RAG_System:
                 "error": str(e)
             })
 
+    GENETICS_WORDS = ("(polymorphism OR polymorphisms OR genotype OR pharmacogenetic OR "
+                      "pharmacogenetics OR pharmacogenomic OR pharmacogenomics OR variant OR "
+                      "variants OR allele OR SNP OR genetic)")
+    SAFETY_WORDS = "(toxicity OR adverse OR safety)"
+
+    def _question_outcome_phrase(self, question: str) -> str:
+        """The outcome of the question as a search phrase: the words after '-induced', else the
+        phenotype that the tables' vocabulary finds, else ''."""
+        m = re.search(r"-induced\s+([^,?.;:]+)", question or "")
+        if m:
+            return " ".join(m.group(1).split())
+        return self._question_terms(question)[1]
+
+    def _discovery_search(self, question: str) -> None:
+        """AMG_DISCOVERY_LANE: publications after the date of the tables on the drug and the
+        outcome of the question, found without a gene of the tables in the query. The queries
+        of the other stages pair the drug with genes that the tables hold, which finds work on
+        known genes; a gene that the tables do not hold needs a query without one.
+
+          A   drug + outcome + genetics words                      every hit is kept
+          B   drug + genetics words + safety words                 a hit is kept when the judge
+              (candidate_rule, title and abstract) puts it on the outcome of the question
+
+        The kept hits enter the evidence log at stage `discovery` and are read first."""
+        drug = self._question_terms(question)[0]
+        outcome = self._question_outcome_phrase(question)
+        stats = {"drug": drug, "outcome": outcome, "A": 0, "B": 0, "B_kept": 0}
+        self.discovery_stats = stats
+        if not drug or not hasattr(self.pubmed, "search_after_detailed"):
+            return
+        hits_a: List[dict] = []
+        if "A" in self.discovery_lane and outcome:
+            term = f"{drug} {outcome} {self.GENETICS_WORDS}"
+            hits_a = self.pubmed.search_after_detailed(term, self.discovery_n)
+            self.combo_stats.append({"stage": "discovery", "requested_arity": 3, "used_arity": 3,
+                                     "terms": [drug, outcome, "genetics words"], "backoffs": 0,
+                                     "hits": len(hits_a)})
+            for i, d in enumerate(hits_a):
+                d["via"], d["qrank"] = "discovery:A", i
+            stats["A"] = len(hits_a)
+        kept_b: List[dict] = []
+        if "B" in self.discovery_lane:
+            term = f"{drug} {self.GENETICS_WORDS} {self.SAFETY_WORDS}"
+            seen = {d["pmid"] for d in hits_a}
+            hits_b = [d for d in self.pubmed.search_after_detailed(term, self.discovery_n)
+                      if d["pmid"] not in seen]
+            self.combo_stats.append({"stage": "discovery", "requested_arity": 3, "used_arity": 3,
+                                     "terms": [drug, "genetics words", "safety words"],
+                                     "backoffs": 0, "hits": len(hits_b)})
+            stats["B"] = len(hits_b)
+            if hits_b and candidate_rule is not None:
+                pubs = [{"pmid": d["pmid"], "endpoint": "", "title": d.get("title", ""),
+                         "abstract": " ".join(str(d.get("abstract") or "").split())[:candidate_rule.ABSTRACT_CHARS]}
+                        for d in hits_b]
+                judged = self._judge_outcomes(question, pubs)
+                self._lane_judged = dict(judged)
+                kept_b = [d for d in hits_b if judged.get(d["pmid"])]
+                for i, d in enumerate(kept_b):
+                    d["via"], d["qrank"] = "discovery:B", len(hits_a) + i
+            stats["B_kept"] = len(kept_b)
+        self._log_evidence("discovery", f"discovery lane {self.discovery_lane}: {drug} | {outcome}",
+                           hits_a + kept_b)
+        print(f"[discovery] {drug} | {outcome}: A {stats['A']} hit(s), B {stats['B']} new hit(s), "
+              f"{stats['B_kept']} on the question")
+
     def _ledger_candidate_rule(self, out: Dict[str, Any]) -> Dict[str, Any]:
         """AMG_LEDGER_CANDIDATES=K: the answer's candidate list is the K most confident ledger
         candidates (the ledger is sorted by confidence), a fixed rule instead of the model's
@@ -3503,7 +3641,8 @@ class AMG_RAG_System:
         if self.candidate_rule == "question" and candidate_rule is not None:
             top, trace = self._question_candidates()
             out["candidate_trace"] = trace
-            sentence = candidate_rule.RULE_SENTENCE
+            sentence = (candidate_rule.RULE_SENTENCE_AFTER if self.candidate_after
+                        else candidate_rule.RULE_SENTENCE)
         text = out.get("answer", "") or ""
         out["candidate_genes_model"] = out.get("candidate_genes", [])
         out["answer_model"] = text
@@ -3526,18 +3665,30 @@ class AMG_RAG_System:
             return f"{art.get('title', '')} \n {art.get('abstract', '')}".strip()
 
         judged = None
-        if self.outcome_match == "model":
+        if self.outcome_match in ("model", "model2"):
             judged = self._judge_outcomes(question, candidate_rule.candidate_publications(
-                self.gene_ledger, self.paper_digests))
-        return candidate_rule.rank_candidates(self.gene_ledger, self.paper_digests, q_words,
-                                              abstract_of, k=self.ledger_candidates, judged=judged)
+                self.gene_ledger, self.paper_digests,
+                abstract_of if self.outcome_match == "model2" else None))
+
+        def date_of(pmid: str) -> str:
+            return ((getattr(self.pubmed, "_article_cache", None) or {}).get(pmid)
+                    or {}).get("first_date", "")
+
+        top, trace = candidate_rule.rank_candidates(
+            self.gene_ledger, self.paper_digests, q_words, abstract_of, k=self.ledger_candidates,
+            judged=judged, after=self.candidate_after, date_of=date_of,
+            require_main=self.candidate_main)
+        if judged is not None:
+            trace["judged"] = judged          # pmid -> the model's judgement, for a replay
+        return top, trace
 
     def _judge_outcomes(self, question: str, pubs: List[dict]) -> Dict[str, bool]:
         """AMG_OUTCOME_MATCH=model: for each publication ({pmid, endpoint, title}) the model's
         judgement whether the study measured the outcome of the question. Batches of
         candidate_rule.JUDGE_BATCH through the worker pool; a failed call gives no judgement."""
-        batches = [pubs[i:i + candidate_rule.JUDGE_BATCH]
-                   for i in range(0, len(pubs), candidate_rule.JUDGE_BATCH)]
+        size = (candidate_rule.JUDGE_BATCH_ABSTRACT if any("abstract" in p for p in pubs)
+                else candidate_rule.JUDGE_BATCH)
+        batches = [pubs[i:i + size] for i in range(0, len(pubs), size)]
 
         def one(batch: List[dict]) -> Dict[str, bool]:
             try:
@@ -3584,6 +3735,7 @@ class AMG_RAG_System:
         if EdgeQueue is not None:
             self.edge_queue = EdgeQueue()
         self.ledger_trace, self._n_text_parts = [], 0
+        self.discovery_stats = {}
         self._budget = self.read_budget.get(str(question_data.get("id")))
         base_limit = self.digest_max_papers
 
@@ -3626,6 +3778,8 @@ class AMG_RAG_System:
                                  "queries_distinct": self._distinct_queries(),
                                  "new_lane": sum(1 for p in self._digest_cache
                                                  if p in self.pubmed.new_lane)}
+        if self.discovery_stats:
+            result["discovery"] = dict(self.discovery_stats)
         # Every publication handed to the reading stage, in reading order; `paper_digests`
         # holds only those in which relevant text was found.
         result["read_pmids"] = [str(p) for p in self._digest_cache]

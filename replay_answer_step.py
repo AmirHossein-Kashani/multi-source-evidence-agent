@@ -5,6 +5,8 @@
         [--kb-clinvar C --kb-rel R]          # the tables of the run (default: the 2022 slice)
         [--abstracts DIR ...] [--k 10] [--fetch]
         [--judged <outcome_match.json>]      # AMG_OUTCOME_MATCH=model (judge_outcome_match.py)
+        [--judged trace]                     # the judgements that the run itself stored
+        [--after YYYY-MM-DD] [--main]        # the date and main-finding conditions (section 13)
 
 No search, no reading and no model call here: for every stored result the candidate list is made
 again from its `gene_ledger` and `paper_digests` with candidate_rule.rank_candidates, the rule
@@ -84,9 +86,24 @@ def main():
     ap.add_argument("--fetch", action="store_true", help="get missing abstracts from PubMed (login node)")
     ap.add_argument("--judged", default="",
                     help="file of judge_outcome_match.py: the outcome match of the model in place of the words")
+    ap.add_argument("--after", default="", help="date condition: an on-question publication later than this day")
+    ap.add_argument("--main", action="store_true", help="main-finding condition")
+    ap.add_argument("--dates", default=os.path.join(HERE, "dataset", "pmid_dates.json"),
+                    help="pmid -> dates (pmid_dates.py), used where a reading record holds no first_date")
     args = ap.parse_args()
     judged_all, judged_keys = None, {}
-    if args.judged:
+    dates = {}
+    if args.after:
+        from pmid_dates import fetch_dates
+        want = sorted({p for r in load(args.results) for p in candidate_pmids(r) if p.isdigit()})
+        dates = fetch_dates(want, verbose=False) if args.fetch else json.load(open(args.dates, encoding="utf-8"))
+
+    def date_of(pmid):
+        return (dates.get(pmid) or {}).get("first", "")
+
+    if args.judged == "trace":
+        judged_all = {}
+    elif args.judged:
         store = json.load(open(args.judged, encoding="utf-8"))
         judged_all = store["judgements"]
         judged_keys = store["files"].get(os.path.relpath(os.path.abspath(args.results), HERE))
@@ -128,18 +145,26 @@ def main():
             syns = [s for p in ents.get("phenotypes") or [] for s in (mesh.synonyms(p) if mesh else [])]
             words = candidate_rule.question_outcome_words(q, ents.get("drugs") or [], syns)
             judged = None
-            if judged_all is not None:
+            if args.judged == "trace":
+                judged = {str(p): bool(v) for p, v in ((r.get("candidate_trace") or {}).get("judged") or {}).items()}
+                n_judged += len(judged)
+            elif judged_all is not None:
                 keys = judged_keys.get(str(r.get("id")), {})
                 judged = {p: judged_all[k] for p, k in keys.items() if k in judged_all}
                 n_judged += len(judged)
                 n_unjudged += len(keys) - len(judged)
             top, trace = candidate_rule.rank_candidates(r.get("gene_ledger", []), r.get("paper_digests", []),
-                                                        words, abstracts, k=args.k, judged=judged)
+                                                        words, abstracts, k=args.k, judged=judged,
+                                                        after=args.after, date_of=date_of,
+                                                        require_main=args.main)
+            if judged is not None and args.judged == "trace":
+                trace["judged"] = judged
             old = list(r.get("candidate_genes") or [])
             text = r.get("answer_model", r.get("generated_answer", "")) or ""
             answer = text
             if top and text.strip() and text != FALLBACK:
-                answer = text.rstrip() + candidate_rule.RULE_SENTENCE + ", ".join(top) + "."
+                answer = (text.rstrip() + (candidate_rule.RULE_SENTENCE_AFTER if args.after
+                                           else candidate_rule.RULE_SENTENCE) + ", ".join(top) + ".")
             n_old += len(old)
             n_new += len(top)
             changed += old != top
@@ -163,6 +188,8 @@ def main():
                 f"# abstracts={' '.join(args.abstracts)}\n"
                 f"AMG_CANDIDATE_RULE=question\n"
                 f"AMG_OUTCOME_MATCH={'model' if args.judged else 'words'}\n"
+                + (f"AMG_CANDIDATE_AFTER={args.after}\n" if args.after else "")
+                + ("AMG_CANDIDATE_MAIN=1\n" if args.main else "") + f"# k={args.k}\n"
                 + (f"# judged={os.path.abspath(args.judged)}\n" if args.judged else ""))
         if os.path.exists(src_env):
             f.write("# --- settings of the source run ---\n" + open(src_env, encoding="utf-8").read())

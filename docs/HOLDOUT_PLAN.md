@@ -1263,3 +1263,185 @@ the comparison means and needs the user's decision.
 new answer from the filtered ledger needs a pipeline run, or a run mode that loads stored
 reading records; (2) candidates with one low-weight source; (3) the judgement sees endpoint
 and title only; (4) the confirmation on unseen questions (O6).
+
+## 13. Search for new genes, a refined answer rule, and an unseen test slice (written 2026-11-27, before any run on the questions of slice 2016)
+
+On 2026-11-26 the user agreed with the open points of section 12 and asked for further
+refinement with short experiments, with long runs only when the state of the system is sure.
+This section records what was found, what was changed, and the rules for the test on unseen
+questions. Sections 13.1 to 13.5 were written before any model call with the new code and
+before any run on the questions of slice 2016 (13.4).
+
+### What was already seen when this was written
+
+Everything of sections 9 to 12. The questions of the development slice (2019) and of the test
+slice (2022) are both development data from here on: the model-judged outcome match of 12.6
+was designed after the test replay of 12.5, and every analysis of 13.1 and 13.2 used both
+slices. Nothing of slice 2016 was seen except the list of its questions and gold genes that
+the builder prints.
+
+### 13.1 Where the items are lost (stored runs with the second reader, no model call)
+
+**The text of the answer is not the loss.** Section 12.6 named the unfiltered text as the first
+open point. A count by source corrects this: of the genes beyond the old tables that an answer
+names, the ones that only the text or only `risk_genes` names are 1, 8, 2, 9 (development:
+`iter`, `single`, first-reader `iter`, `single`) and 1, 1, 1, 7 (test); they hold 1 gold item
+in two runs and none in the others. The 17 to 25 genes of 12.6 are genes that the text names,
+and nearly all of them are in the list too. A new answer text (O15) would change little, so it
+was not built.
+
+**The search is the loss.** Per item, in the runs with the second reader:
+
+| run | items | gold publication retrieved | read | gene in ledger | candidate |
+|---|---|---|---|---|---|
+| `v4_dev/iter` | 45 | 21 | 21 | 19 | 18 |
+| `v4_dev/single` | 45 | 15 | 10 | 9 | 9 |
+| `v4_test/iter` | 68 | 27 | 24 | 28 | 24 |
+| `v4_test/single` | 68 | 27 | 27 | 28 | 26 |
+
+The search finds the gold publication for 33% to 47% of the items, and nearly every gold
+publication that is read reaches the ledger. The queries explain a part of it
+(`search_shape` of the four runs): a question gets about 32 queries, each query hands on 4
+results, and 60% to 74% of the queries hold a gene or a variant of the tables' vocabulary.
+Such a query finds work on known genes. The other 9 to 13 queries per question combine the
+drug, the outcome and entity names, without a word for genetics. A gene that the tables do not
+hold needs a query without a known gene in it, on the drug and the outcome, limited to
+genetic studies, and with more than 4 results.
+
+**Which listed genes are confirmed** (list of 12.6, runs with the second reader, both slices,
+277 listed genes beyond the old tables):
+
+| property of the listed gene | genes | confirmed | gold |
+|---|---|---|---|
+| main finding of an on-question publication (gene in title or abstract) | 174 | 56% | 33% |
+| not a main finding | 103 | 16% | 7% |
+| an on-question publication after the date of the tables | 190 | 57% | 33% |
+| none after the date of the tables | 87 | 6% | 3% |
+| supporting publication is a review or a systematic review | 17 | 12% | 0% |
+| on-question publication supports 1 to 3 genes | 66 | 74% | 56% |
+| on-question publication supports 9 genes or more | 108 | 26% | 4% |
+
+Two conditions follow from the first four rows (lists made again with each condition, K = 10,
+sums over the four runs; the rule of 12.6 gives 277 genes, 41% confirmed, 65 gold listings).
+"Main finding" was the first sort key of the rule of 12.2; as a condition it gives 174 genes,
+56% confirmed, 58 gold listings. "A publication after the date of the tables" gives 201 genes
+(a dropped gene makes room for the next one), 54% confirmed, 63 gold listings. Both together:
+140 genes, 67% confirmed, 56 gold listings. Publication dates for this table:
+`pmid_dates.py` for all 561 publications behind a candidate.
+
+**The outcome judge of 12.6 errs on short input.** It saw the endpoint that the reader
+recorded (cut at 60 characters) and the title. Of the 11 gold candidates that it dropped on the
+test runs, 9 are the dexmedetomidine items ("hemodynamic instability" against bradycardia; the
+abstract names bradycardia) and one is an error on an endpoint that is the outcome word itself
+(paclitaxel and anemia).
+
+### 13.2 A query without a known gene: probe on PubMed (search calls only, login node, no model)
+
+One query per question, publications after the date of the tables, PubMed's relevance order.
+"Genetics words" = `(polymorphism OR polymorphisms OR genotype OR pharmacogenetic OR
+pharmacogenetics OR pharmacogenomic OR pharmacogenomics OR variant OR variants OR allele OR
+SNP OR genetic)`. Count = items whose gold publication is among the first N hits.
+
+| query | slice | N=10 | 20 | 30 | 50 | 100 | hits per question |
+|---|---|---|---|---|---|---|---|
+| drug + outcome | dev (45) | 4 | 11 | 12 | 19 | 30 | 71 |
+| A: drug + outcome + genetics words | dev | 23 | 26 | 28 | 30 | 32 | 31 |
+| B: drug + genetics words + (toxicity OR adverse OR safety) | dev | 1 | 4 | 7 | 18 | 20 | 88 |
+| drug + outcome | test (68) | 10 | 11 | 16 | 21 | 22 | 65 |
+| A | test | 25 | 27 | 30 | 37 | 42 | 27 |
+| B | test | 3 | 9 | 26 | 28 | 45 | 88 |
+
+Query A alone, with its first 10 hits, finds as many gold publications as the whole search of
+the stored runs (23 against 15 to 21 on dev; 25 against 27 on test). Together with the
+publications that the stored runs read: 30 and 28 of 45 on dev and 40 and 40 of 68 on test at
+N = 30 (stored runs alone: 21, 10, 24, 27). Query B adds nothing on dev and 19 to 21 items on
+test, 13 of them from one publication (vincristine; the publication speaks of neuropathy, the
+question of neurotoxicity). Query B returns many publications on other outcomes, so its hits
+need a filter before they are read.
+
+### 13.3 The changes (all switches default to the behaviour of section 12)
+
+| switch | what it does |
+|---|---|
+| `AMG_DISCOVERY_LANE=A` or `AB`, `AMG_DISCOVERY_N` (30) | Discovery lane (`_discovery_search`): query A, and with `AB` also query B; publications after `AMG_PUBMED_AFTER` only. Every hit of A is kept. A hit of B is kept when the outcome judge, on title and abstract, says that the study measured the outcome of the question. The kept publications enter the evidence log at stage `discovery` and are read before all others. The result gains `discovery` (counts) and the queries are in `search_shape`. |
+| `AMG_OUTCOME_MATCH=model2` | The outcome judge sees title, recorded endpoint and abstract (1,500 characters), five publications per call, with a wording that does not assume an adverse reaction. The judgements are stored in `candidate_trace.judged`, so a replay needs no model. |
+| `AMG_CANDIDATE_AFTER=<last day of the tables>` | Date condition of the candidate list: a gene stays only when one of its on-question publications became public after that day. |
+| `AMG_CANDIDATE_MAIN=1` | Main-finding condition: a gene stays only when the title or the abstract of an on-question publication names it. |
+| (no switch) | Every article record and every reading record holds `first_date`, the earliest of the PubMed entry date, the electronic publication date and the issue date (the rule of `pmid_dates.py`). |
+
+Run condition `disc` of `BENCH_STAGE=holdout2`: a single pass (no rounds, no path proposals,
+no budget file), reading limit `H2_READ` = 36 publications per question (lane first, then the
+gene-anchored search of the earlier runs), second reader, list rule of 12.2 with `model2`,
+K = 10; `H2_RULE_AFTER=1` and `H2_RULE_MAIN=1` add the two conditions. `replay_answer_step.py`
+has `--judged trace`, `--after` and `--main`, so the conditions are compared on one run by
+replay. `H2_SET=custom` with `H2_DIR` and `H2_CUT` runs any slice.
+
+The date condition uses the date of the tables. The system has this date (it is the setting
+`AMG_PUBMED_AFTER` of every run since section 9), and the task is what the literature added
+since that date. PaperQA2 does not get the date in the runs of sections 10 to 12, so a
+comparison with the date condition also runs PaperQA2 with the date in its question (13.5).
+
+Offline test: `tests/test_candidate_rule.py` (parts 2 to 4).
+
+### 13.4 Questions
+
+- **Development**: slices 2019 (22 questions, 45 items) and 2022 (33 questions, 68 items).
+  Runs of `disc` on them choose the lane (`A` or `AB`), the conditions of the list and the
+  reading limit. Their numbers are development numbers and prove nothing.
+- **Unseen test: slice 2016** (`dataset/ADR_DataSet_2016/`, `make_temporal_holdout.py --cutoff
+  2016-12-31 --gold-until 2019-12-31`): tables cut back to 2016-12-31, gold = toxicity
+  associations that ClinPGx curated from publications of 2017 to 2019 for a gene that the old
+  tables do not hold for the drug. 19 questions, 56 items, 14 drugs, 22 gold publications.
+  The same question type, the same builder and the same filters as the two earlier slices; no
+  gold publication is shared with them (their gold is from 2020 on).
+  Limits, known before the run: (a) 19 questions give wide intervals, and three questions hold
+  25 of the 56 items (capecitabine and hand-foot syndrome 13, contraceptives and venous
+  thrombosis 6, vincristine and peripheral neuropathy 6); (b) four drug and outcome topics
+  also occur in an earlier slice with other gold genes (clozapine and neutropenia, ethanol and
+  alcohol abuse, vincristine and peripheral neuropathy, vincristine and neurotoxicity);
+  (c) the history file of the summary annotations starts in 2014, so the 2016 copy of
+  `clinicalVariants.tsv` holds 1,610 of 5,190 rows and is thinner than the real table of 2016
+  was (`relationships.tsv` is cut by publication date and is not affected); (d) the model may
+  know associations of 2017 to 2019 from its training data, so an LLM-only run is part of the
+  test; (e) publications after 2019 are searched and read too, as on slice 2019.
+  A slice 2014 (gold 2015 to 2016) was built and dropped: 8 questions, 11 items, and a table
+  of 114 clinical rows.
+
+### 13.5 Rules for the unseen test (slice 2016)
+
+The configuration of `disc` (lane, reading limit, conditions of the list, K) is frozen in 13.7
+before the first job on slice 2016 starts. Nothing is changed after a result on slice 2016 is
+seen; a further change would need new questions.
+
+Runs on slice 2016: `disc` (frozen); `iter` with the settings of `v4_test` and the first
+candidate rule (the system before sections 12 and 13); LLM-only; PaperQA2 (fixed pipeline,
+settings of 10.3) on the publications that `disc` read (`eq`) and retrieved (`ret`); PaperQA2
+with the date of the tables in its question, on `eq`.
+
+Measures as in sections 9 to 12 (items named of 56; genes beyond the old tables and their
+confirmed share; paired cluster bootstrap over questions, B = 5,000; equal list length with
+`eval_ledger_ranking.py --answer-order`).
+
+- **F1, against the earlier system.** `disc` against `iter`: items named, and confirmed share.
+  Supported for a measure when the interval of the difference is above zero.
+- **F2, against PaperQA2 on the same publications.** For each of `eq` and `ret`: difference in
+  items named and difference in confirmed share (`disc` minus PaperQA2). "Ahead" on a measure
+  = the interval is above zero for both corpora; "behind" = below zero for at least one;
+  otherwise "not separated".
+- **F3, equal list length** (confirmed share and gold items among the first m genes, m = the
+  number of genes of PaperQA2 per question): behind, level or ahead as in E6c.
+- **Claim of an advantage over PaperQA2** only when `disc` is ahead on one measure of F2, not
+  behind on the other, and not behind in F3. If the list uses the date condition, the same must
+  hold against PaperQA2 with the date in its question; if it holds only against PaperQA2
+  without the date, the statement is "ahead of PaperQA2 in its standard form, with the help of
+  the date of the tables".
+- **F4, the model alone.** The LLM-only run names how many of the 56 items; this number is
+  reported beside every other one.
+- With 19 questions a result "not separated" is the likely outcome for a small true
+  difference; it is reported as that and not as a tie.
+
+### 13.6 Development runs of `disc` (to be filled)
+
+### 13.7 Frozen configuration for slice 2016 (to be filled before the first job on it)
+
+### 13.8 Result on slice 2016 (to be filled)

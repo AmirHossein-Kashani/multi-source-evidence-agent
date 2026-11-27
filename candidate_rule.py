@@ -22,6 +22,15 @@ question, drops the ones the ledger itself rates very low, and puts the main fin
     order = main-finding publications (most first), on-question publications, ledger
             confidence, ledger order;  list = the first K
 
+Refinements of 2026-11-27 (docs/HOLDOUT_PLAN.md section 13), all off by default:
+
+  after          keep a gene only when one of its on-question publications became public after
+                 a date (the date of the tables: what the literature added since then)
+  require_main   keep a gene only when it is a main finding of an on-question publication
+  judge with abstract (AMG_OUTCOME_MATCH=model2)   the model sees the abstract too and judges
+                 five publications per call; the first judge saw the recorded endpoint and the
+                 title, and called "hemodynamic instability" another outcome than bradycardia
+
 The module is pure (no model call, no network): the pipeline calls it from
 `_ledger_candidate_rule` (AMG_CANDIDATE_RULE=question) and `replay_answer_step.py` applies it
 to stored result files, so a replay is what the pipeline would have listed.
@@ -97,7 +106,9 @@ def _supporting_pmids(entry: dict) -> Set[str]:
 def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words: Set[str],
                     abstract_of: Optional[Callable[[str], str]] = None, k: int = 10,
                     min_confidence: float = MIN_CONFIDENCE,
-                    judged: Optional[Dict[str, bool]] = None) -> Tuple[List[str], dict]:
+                    judged: Optional[Dict[str, bool]] = None,
+                    after: str = "", date_of: Optional[Callable[[str], str]] = None,
+                    require_main: bool = False) -> Tuple[List[str], dict]:
     """The candidate list of the answer and a trace of how it was made.
 
     gene_ledger     the ledger of the question (evidence_ledger.build_ledger), most confident first
@@ -108,8 +119,15 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
     judged          pmid -> the model's judgement "the study measured the outcome of the
                     question" (judge_prompt / parse_judgement); a publication without a
                     judgement falls back to the outcome words
+    after           'YYYY-MM-DD' (or 'YYYY/MM/DD'): a gene stays only when an on-question
+                    publication has a first public date later than this day; date_of gives the
+                    date of a pmid ('' = unknown, which counts as not later); the digest field
+                    `first_date` is used when date_of gives nothing
+    require_main    a gene stays only when an on-question publication names it in its title
+                    or abstract
     Returns (genes, trace); trace = {"listed": [...], "off_question": n, "very_low": n,
-    "candidates": n, "question_words": [...]}."""
+    "not_after": n, "not_main": n, "candidates": n, "question_words": [...]}."""
+    after = str(after or "").replace("/", "-")
     digest = {str(d.get("pmid", "")): d for d in paper_digests or []}
     groups: Dict[str, List[dict]] = {}
     for e in gene_ledger or []:
@@ -126,7 +144,11 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
         text = (abstract_of(pmid) if abstract_of else "") or (digest.get(pmid) or {}).get("title") or ""
         return bool(pat.search(text.upper()))
 
-    rows, off, low = [], 0, 0
+    def later(pmid: str) -> bool:
+        d = (date_of(pmid) if date_of else "") or (digest.get(pmid) or {}).get("first_date") or ""
+        return bool(d) and str(d).replace("/", "-") > after
+
+    rows, off, low, old, side = [], 0, 0, 0, 0
     for rank, g in enumerate(cands):
         es = groups[g]
         pmids = set().union(*(_supporting_pmids(e) for e in es))
@@ -138,13 +160,20 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
         if conf < min_confidence:
             low += 1
             continue
+        if after and not any(later(p) for p in rel):
+            old += 1
+            continue
         pat = gene_pattern(g)
         main = [p for p in rel if names_gene(p, pat)]
+        if require_main and not main:
+            side += 1
+            continue
         rows.append({"gene": g, "main_finding": len(main), "on_question": len(rel),
                      "confidence": conf, "publications": rel, "rank": rank})
     rows.sort(key=lambda r: (-r["main_finding"], -r["on_question"], -r["confidence"], r["rank"]))
     listed = rows[:max(k, 0)]
     trace = {"candidates": len(cands), "off_question": off, "very_low": low,
+             "not_after": old, "not_main": side, "after": after, "require_main": bool(require_main),
              "beyond_k": max(len(rows) - len(listed), 0),
              "question_words": sorted(q_words),
              "outcome_match": "model" if judged is not None else "words",
@@ -153,20 +182,43 @@ def rank_candidates(gene_ledger: List[dict], paper_digests: List[dict], q_words:
     return [r["gene"] for r in listed], trace
 
 
-def candidate_publications(gene_ledger: List[dict], paper_digests: List[dict]) -> List[dict]:
+def candidate_publications(gene_ledger: List[dict], paper_digests: List[dict],
+                           abstract_of: Optional[Callable[[str], str]] = None) -> List[dict]:
     """The supporting publications of the ledger candidates: [{pmid, endpoint, title}], sorted
-    by pmid -- what the model is asked to judge."""
+    by pmid -- what the model is asked to judge. With abstract_of (pmid -> text) every record
+    also holds `abstract` (the judge of AMG_OUTCOME_MATCH=model2)."""
     digest = {str(d.get("pmid", "")): d for d in paper_digests or []}
     cand = {str(e.get("gene", "")).upper() for e in gene_ledger or [] if e.get("candidate")}
     pmids = set()
     for e in gene_ledger or []:
         if str(e.get("gene", "")).upper() in cand:
             pmids |= _supporting_pmids(e)
-    return [{"pmid": p, "endpoint": str((digest.get(p) or {}).get("endpoint") or ""),
-             "title": str((digest.get(p) or {}).get("title") or "")} for p in sorted(pmids)]
+    out = [{"pmid": p, "endpoint": str((digest.get(p) or {}).get("endpoint") or ""),
+            "title": str((digest.get(p) or {}).get("title") or "")} for p in sorted(pmids)]
+    if abstract_of is not None:
+        for r in out:
+            r["abstract"] = " ".join(str(abstract_of(r["pmid"]) or "").split())[:ABSTRACT_CHARS]
+    return out
 
 
 JUDGE_BATCH = 10
+JUDGE_BATCH_ABSTRACT = 5       # with abstracts: five studies per call
+ABSTRACT_CHARS = 1500
+
+# Second judge (AMG_OUTCOME_MATCH=model2): the model sees the abstract, and the wording does
+# not assume that the question asks about an adverse reaction.
+JUDGE_PROMPT_ABSTRACT = """You compare the outcome of a question with the outcomes that studies measured.
+
+Question: {question}
+
+For each study below, decide whether the study measured the outcome of the question.
+Answer "yes" when the study measured the same outcome, a form, a grade or a sign of it, a measurement of it, or a wider group of outcomes that includes it. A study with several outcomes counts when one of them is the outcome of the question.
+Answer "no" when the study measured only other outcomes, for example another adverse reaction, or the efficacy of the drug when the question asks about an adverse reaction.
+
+Studies:
+{studies}
+
+Return only a JSON object that maps each study number to "yes" or "no", for example {{"1": "yes", "2": "no"}}."""
 
 JUDGE_PROMPT = """You compare the outcome of a question with the outcomes that studies measured.
 
@@ -183,7 +235,13 @@ Return only a JSON object that maps each study number to "yes" or "no", for exam
 
 
 def judge_prompt(question: str, pubs: List[dict]) -> str:
-    """The prompt for one batch of publications ([{pmid, endpoint, title}])."""
+    """The prompt for one batch of publications ([{pmid, endpoint, title}]; with `abstract`
+    in the records the second judge prompt is used)."""
+    if any("abstract" in p for p in pubs):
+        blocks = [f"Study {i}\ntitle: {p.get('title') or 'not stated'}\n"
+                  f"outcome recorded by the reader: {p.get('endpoint') or 'not stated'}\n"
+                  f"abstract: {p.get('abstract') or 'not available'}" for i, p in enumerate(pubs, 1)]
+        return JUDGE_PROMPT_ABSTRACT.format(question=str(question).strip(), studies="\n\n".join(blocks))
     lines = [f"{i}. outcome measured: {p.get('endpoint') or 'not stated'} | title: {p.get('title') or 'not stated'}"
              for i, p in enumerate(pubs, 1)]
     return JUDGE_PROMPT.format(question=str(question).strip(), studies="\n".join(lines))
@@ -199,6 +257,9 @@ def parse_judgement(text: str, pubs: List[dict]) -> Dict[str, bool]:
     return out
 
 
+RULE_SENTENCE_AFTER = (" Candidate genes from publications after the date of the curated tables "
+                       "(evidence ledger; studies of this outcome only, main findings first; the "
+                       "tables do not hold them for this drug and they need verification): ")
 RULE_SENTENCE = (" Candidate genes from the literature that the curated tables do not hold for this "
                  "drug (evidence ledger; studies of this outcome only, main findings first; they "
                  "need verification): ")

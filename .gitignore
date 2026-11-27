@@ -32,3 +32,5 @@ dataset/fulltext_cache/
 # AMG-RAG_holdout_results_<date>.tar.gz); scores, settings, job lists and code states are tracked
 results/holdout/**/*.jsonl
 !results/holdout/**/questions.jsonl
+# older slice for the unseen test of plan section 13
+dataset/ADR_DataSet_2016/*.tsv

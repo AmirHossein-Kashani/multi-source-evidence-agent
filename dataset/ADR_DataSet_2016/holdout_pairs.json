@@ -1,0 +1,1141 @@
+{
+ "cutoff": "2016-12-31",
+ "seed": 0,
+ "chosen": [
+  {
+   "drug": "aspirin",
+   "outcome": "aspirin-induced asthma",
+   "question": "Which pharmacogenomic biomarkers predict aspirin-induced aspirin-induced asthma, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "aspirin-induced asthma",
+   "gold": [
+    {
+     "genes": [
+      "TMEM196"
+     ],
+     "pmids": [
+      "30694883"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "TMEM196"
+     ],
+     "pmid": "30694883",
+     "variant": "rs9886152",
+     "sentence": "Allele T is associated with decreased risk of aspirin-induced asthma when treated with aspirin in people with Asthma as compared to allele C."
+    }
+   ]
+  },
+  {
+   "drug": "capecitabine",
+   "outcome": "diarrhea",
+   "question": "Which pharmacogenomic biomarkers predict capecitabine-induced diarrhea, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "diarrhea",
+   "gold": [
+    {
+     "genes": [
+      "SLC22A7"
+     ],
+     "pmids": [
+      "28347776"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "SLC22A7"
+     ],
+     "pmid": "28347776",
+     "variant": "rs4149178",
+     "sentence": "Genotypes AG + GG are associated with decreased likelihood of Diarrhea when exposed to capecitabine in people with Colorectal Neoplasms as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "capecitabine",
+   "outcome": "hand-foot syndrome",
+   "question": "Which pharmacogenomic biomarkers predict capecitabine-induced hand-foot syndrome, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hand-foot syndrome",
+   "gold": [
+    {
+     "genes": [
+      "ANK3"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "CCDC77"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "NSUN3"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "PHC1"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "FAT1"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "TENM4"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "CD96"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "ZMIZ1"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "VPS13D"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "ADGRG7"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "SSU72"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "MAN1A1"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "MIR2054"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "SPRY2"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "NCOA7"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "CCDC70"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "TMEM131L"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "SIRPA"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    },
+    {
+     "genes": [
+      "LMNTD1"
+     ],
+     "pmids": [
+      "28715540"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ANK3"
+     ],
+     "pmid": "28715540",
+     "variant": "rs143414470",
+     "sentence": "Allele T is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "CCDC77"
+     ],
+     "pmid": "28715540",
+     "variant": "rs141213385",
+     "sentence": "Allele G is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "NSUN3"
+     ],
+     "pmid": "28715540",
+     "variant": "rs144470777",
+     "sentence": "Allele C is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "PHC1"
+     ],
+     "pmid": "28715540",
+     "variant": "rs187805828",
+     "sentence": "Allele C is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "FAT1"
+     ],
+     "pmid": "28715540",
+     "variant": "rs116134453",
+     "sentence": "Allele T is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "TENM4"
+     ],
+     "pmid": "28715540",
+     "variant": "rs141531882",
+     "sentence": "Allele C is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele A."
+    },
+    {
+     "genes": [
+      "CD96"
+     ],
+     "pmid": "28715540",
+     "variant": "rs77475703",
+     "sentence": "Allele C is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "ZMIZ1"
+     ],
+     "pmid": "28715540",
+     "variant": "rs117484357",
+     "sentence": "Allele C is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "VPS13D"
+     ],
+     "pmid": "28715540",
+     "variant": "rs138385713",
+     "sentence": "Allele G is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele A."
+    },
+    {
+     "genes": [
+      "ADGRG7"
+     ],
+     "pmid": "28715540",
+     "variant": "rs117308378",
+     "sentence": "Allele T is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "SSU72"
+     ],
+     "pmid": "28715540",
+     "variant": "rs146898897",
+     "sentence": "Allele C is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "MAN1A1"
+     ],
+     "pmid": "28715540",
+     "variant": "rs185346775",
+     "sentence": "Allele A is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "MIR2054"
+     ],
+     "pmid": "28715540",
+     "variant": "rs10024471",
+     "sentence": "Allele A is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "SPRY2"
+     ],
+     "pmid": "28715540",
+     "variant": "rs117876855",
+     "sentence": "Allele A is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "SPRY2"
+     ],
+     "pmid": "28715540",
+     "variant": "rs139544515",
+     "sentence": "Allele A is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "NCOA7"
+     ],
+     "pmid": "28715540",
+     "variant": "rs185217050",
+     "sentence": "Allele T is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele C."
+    },
+    {
+     "genes": [
+      "CCDC70"
+     ],
+     "pmid": "28715540",
+     "variant": "rs139368788",
+     "sentence": "Allele A is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele G."
+    },
+    {
+     "genes": [
+      "TMEM131L"
+     ],
+     "pmid": "28715540",
+     "variant": "rs117412990",
+     "sentence": "Allele G is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele A."
+    },
+    {
+     "genes": [
+      "SIRPA"
+     ],
+     "pmid": "28715540",
+     "variant": "rs191934521",
+     "sentence": "Allele G is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele T."
+    },
+    {
+     "genes": [
+      "LMNTD1"
+     ],
+     "pmid": "28715540",
+     "variant": "rs146644707",
+     "sentence": "Allele T is associated with increased likelihood of hand-foot syndrome when treated with capecitabine in people with Breast Neoplasms, Colorectal Neoplasms and Neoplasms as compared to allele C."
+    }
+   ]
+  },
+  {
+   "drug": "carbamazepine",
+   "outcome": "severe cutaneous adverse reactions",
+   "question": "Which pharmacogenomic biomarkers predict carbamazepine-induced severe cutaneous adverse reactions, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "severe cutaneous adverse reactions",
+   "gold": [
+    {
+     "genes": [
+      "ALK"
+     ],
+     "pmids": [
+      "31066027"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ALK"
+     ],
+     "pmid": "31066027",
+     "variant": "rs187926838",
+     "sentence": "Allele G is associated with increased risk of severe cutaneous adverse reactions when treated with carbamazepine as compared to allele A."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "hypertension",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced hypertension, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hypertension",
+   "gold": [
+    {
+     "genes": [
+      "ABCC1"
+     ],
+     "pmids": [
+      "28919802"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ABCC1"
+     ],
+     "pmid": "28919802",
+     "variant": "rs212090",
+     "sentence": "Genotypes AT + TT is associated with increased Hypertension when treated with clozapine in men with Schizophrenia as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "neutropenia",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced neutropenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neutropenia",
+   "gold": [
+    {
+     "genes": [
+      "ACKR1"
+     ],
+     "pmids": [
+      "30647433"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ACKR1"
+     ],
+     "pmid": "30647433",
+     "variant": "rs2814778",
+     "sentence": "Genotype CC is associated with increased likelihood of Neutropenia when treated with clozapine in people with Schizophrenia as compared to genotypes CT + TT."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "sedation",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced sedation, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "HNMT"
+     ],
+     "pmids": [
+      "28400155"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HNMT"
+     ],
+     "pmid": "28400155",
+     "variant": "rs2737385",
+     "sentence": "Genotype GG is associated with decreased severity of sedation when treated with clozapine in people with schizoaffective disorder or Schizophrenia as compared to genotypes GT + TT."
+    }
+   ]
+  },
+  {
+   "drug": "clozapine",
+   "outcome": "weight gain",
+   "question": "Which pharmacogenomic biomarkers predict clozapine-induced weight gain, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "weight gain",
+   "gold": [
+    {
+     "genes": [
+      "ABCC1"
+     ],
+     "pmids": [
+      "28919802"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ABCC1"
+     ],
+     "pmid": "28919802",
+     "variant": "rs212090",
+     "sentence": "Genotypes AT + TT is associated with increased Weight gain when treated with clozapine in men with as compared to genotype AA."
+    }
+   ]
+  },
+  {
+   "drug": "docetaxel",
+   "outcome": "neutropenia",
+   "question": "Which pharmacogenomic biomarkers predict docetaxel-induced neutropenia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neutropenia",
+   "gold": [
+    {
+     "genes": [
+      "ABCC10"
+     ],
+     "pmids": [
+      "30890141"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "ABCC10"
+     ],
+     "pmid": "30890141",
+     "variant": "rs2125739",
+     "sentence": "Genotype CT is associated with decreased severity of Neutropenia when treated with docetaxel in people with Carcinoma, Non-Small-Cell Lung as compared to genotype TT."
+    }
+   ]
+  },
+  {
+   "drug": "ethanol",
+   "outcome": "alcohol abuse",
+   "question": "Which pharmacogenomic biomarkers predict ethanol-induced alcohol abuse, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "alcohol abuse",
+   "gold": [
+    {
+     "genes": [
+      "RABGAP1L"
+     ],
+     "pmids": [
+      "31090166"
+     ]
+    },
+    {
+     "genes": [
+      "CACNA1C"
+     ],
+     "pmids": [
+      "31634677"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "RABGAP1L"
+     ],
+     "pmid": "31090166",
+     "variant": "rs61826952",
+     "sentence": "Allele G is associated with decreased risk of Alcoholism due to ethanol as compared to allele A."
+    },
+    {
+     "genes": [
+      "CACNA1C"
+     ],
+     "pmid": "31634677",
+     "variant": "rs1034936",
+     "sentence": "Genotype TT is associated with increased risk of Alcoholism due to ethanol in people with Bipolar Disorder as compared to genotypes CC + CT."
+    }
+   ]
+  },
+  {
+   "drug": "flucloxacillin",
+   "outcome": "liver injury",
+   "question": "Which pharmacogenomic biomarkers predict flucloxacillin-induced liver injury, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hepatotoxicity",
+   "gold": [
+    {
+     "genes": [
+      "HLA-DQB1"
+     ],
+     "pmids": [
+      "30661239"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-DQA1"
+     ],
+     "pmids": [
+      "30661239"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-A"
+     ],
+     "pmids": [
+      "30661239"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-DRB1"
+     ],
+     "pmids": [
+      "30661239"
+     ]
+    },
+    {
+     "genes": [
+      "HLA-C"
+     ],
+     "pmids": [
+      "30661239"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-DQB1"
+     ],
+     "pmid": "30661239",
+     "variant": "HLA-DQB1*03:03",
+     "sentence": "HLA-DQB1 *03:03 is associated with increased risk of drug-induced liver injury when treated with flucloxacillin."
+    },
+    {
+     "genes": [
+      "HLA-DQA1"
+     ],
+     "pmid": "30661239",
+     "variant": "HLA-DQA1*02:01",
+     "sentence": "HLA-DQA1 *02:01 is associated with increased risk of drug-induced liver injury when treated with flucloxacillin."
+    },
+    {
+     "genes": [
+      "HLA-A"
+     ],
+     "pmid": "30661239",
+     "variant": "HLA-A*01:01",
+     "sentence": "HLA-A *01:01 is associated with increased risk of drug-induced liver injury when treated with flucloxacillin."
+    },
+    {
+     "genes": [
+      "HLA-DRB1"
+     ],
+     "pmid": "30661239",
+     "variant": "HLA-DRB1*07:01",
+     "sentence": "HLA-DRB1 *07:01 is associated with increased risk of drug-induced liver injury when treated with flucloxacillin."
+    },
+    {
+     "genes": [
+      "HLA-C"
+     ],
+     "pmid": "30661239",
+     "variant": "HLA-C*06:02",
+     "sentence": "HLA-C *06:02 is associated with increased risk of drug-induced liver injury when treated with flucloxacillin."
+    }
+   ]
+  },
+  {
+   "drug": "gefitinib",
+   "outcome": "hepatotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict gefitinib-induced hepatotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "RELA"
+     ],
+     "pmids": [
+      "31664190"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "RELA"
+     ],
+     "pmid": "31664190",
+     "variant": "rs11227247",
+     "sentence": "Genotype CC is associated with decreased risk of Toxic liver disease due to gefitinib in people with Carcinoma, Non-Small-Cell Lung as compared to genotypes AA + AC."
+    }
+   ]
+  },
+  {
+   "drug": "hormonal contraceptives for systemic use",
+   "outcome": "venous thrombosis",
+   "question": "Which pharmacogenomic biomarkers predict hormonal contraceptives for systemic use-induced venous thrombosis, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "venous thrombosis",
+   "gold": [
+    {
+     "genes": [
+      "CYP2C9"
+     ],
+     "pmids": [
+      "28750087"
+     ]
+    },
+    {
+     "genes": [
+      "SUGCT"
+     ],
+     "pmids": [
+      "28750087"
+     ]
+    },
+    {
+     "genes": [
+      "KNG1"
+     ],
+     "pmids": [
+      "28750087"
+     ]
+    },
+    {
+     "genes": [
+      "ABO"
+     ],
+     "pmids": [
+      "28750087"
+     ]
+    },
+    {
+     "genes": [
+      "PROCR"
+     ],
+     "pmids": [
+      "28750087"
+     ]
+    },
+    {
+     "genes": [
+      "F11"
+     ],
+     "pmids": [
+      "28750087"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CYP2C9"
+     ],
+     "pmid": "28750087",
+     "variant": "rs1799853",
+     "sentence": "Allele T is associated with increased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women as compared to allele C."
+    },
+    {
+     "genes": [
+      "SUGCT"
+     ],
+     "pmid": "28750087",
+     "variant": "rs4379368",
+     "sentence": "Allele T is associated with increased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women as compared to allele C."
+    },
+    {
+     "genes": [
+      "KNG1"
+     ],
+     "pmid": "28750087",
+     "variant": "rs710446",
+     "sentence": "Allele C is associated with increased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women as compared to allele T."
+    },
+    {
+     "genes": [
+      "ABO"
+     ],
+     "pmid": "28750087",
+     "variant": "rs56392308",
+     "sentence": "Allele del is associated with decreased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women as compared to allele G."
+    },
+    {
+     "genes": [
+      "ABO"
+     ],
+     "pmid": "28750087",
+     "variant": "rs8176719",
+     "sentence": "Allele C is associated with increased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women as compared to allele del."
+    },
+    {
+     "genes": [
+      "PROCR"
+     ],
+     "pmid": "28750087",
+     "variant": "rs9574",
+     "sentence": "Allele G is associated with increased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women."
+    },
+    {
+     "genes": [
+      "F11"
+     ],
+     "pmid": "28750087",
+     "variant": "rs2289252",
+     "sentence": "Allele T is associated with increased risk of Venous Thrombosis when treated with hormonal contraceptives for systemic use in women as compared to allele C."
+    }
+   ]
+  },
+  {
+   "drug": "methadone",
+   "outcome": "insomnia",
+   "question": "Which pharmacogenomic biomarkers predict methadone-induced insomnia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "CCL11"
+     ],
+     "pmids": [
+      "29222992"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "CCL11"
+     ],
+     "pmid": "29222992",
+     "variant": "rs1129844",
+     "sentence": "Allele A is associated with increased insomnia due to methadone in people with Opioid-Related Disorders as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "risperidone",
+   "outcome": "hyperprolactinemia",
+   "question": "Which pharmacogenomic biomarkers predict risperidone-induced hyperprolactinemia, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "",
+   "gold": [
+    {
+     "genes": [
+      "TYMS"
+     ],
+     "pmids": [
+      "29955115"
+     ]
+    },
+    {
+     "genes": [
+      "UGT1A1"
+     ],
+     "pmids": [
+      "29955115"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "TYMS"
+     ],
+     "pmid": "29955115",
+     "variant": "rs3786362",
+     "sentence": "Allele A is associated with increased risk of Hyperprolactinemia when treated with risperidone in children with Autism Spectrum Disorder as compared to allele G."
+    },
+    {
+     "genes": [
+      "UGT1A1"
+     ],
+     "pmid": "29955115",
+     "variant": "rs1976391",
+     "sentence": "Genotype AG is associated with increased risk of Hyperprolactinemia when treated with risperidone in children with Autism Spectrum Disorder as compared to genotype AA."
+    },
+    {
+     "genes": [
+      "UGT1A1"
+     ],
+     "pmid": "29955115",
+     "variant": "rs887829",
+     "sentence": "Genotype CT is associated with increased risk of Hyperprolactinemia when treated with risperidone in children with Autism Spectrum Disorder as compared to genotype CC."
+    },
+    {
+     "genes": [
+      "UGT1A1"
+     ],
+     "pmid": "29955115",
+     "variant": "rs10929302",
+     "sentence": "Genotype AG is associated with increased risk of Hyperprolactinemia when treated with risperidone in children with Autism Spectrum Disorder as compared to genotype GG."
+    }
+   ]
+  },
+  {
+   "drug": "vancomycin",
+   "outcome": "drug reaction with eosinophilia and systemic symptoms",
+   "question": "Which pharmacogenomic biomarkers predict vancomycin-induced drug reaction with eosinophilia and systemic symptoms, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "drug reaction with eosinophilia and systemic symptoms",
+   "gold": [
+    {
+     "genes": [
+      "HLA-A"
+     ],
+     "pmids": [
+      "30776417"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "HLA-A"
+     ],
+     "pmid": "30776417",
+     "variant": "HLA-A*32:01",
+     "sentence": "HLA-A *32:01 is associated with increased risk of drug reaction with eosinophilia and systemic symptoms due to vancomycin."
+    }
+   ]
+  },
+  {
+   "drug": "vincristine",
+   "outcome": "neurotoxicity",
+   "question": "Which pharmacogenomic biomarkers predict vincristine-induced neurotoxicity, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neuropathy",
+   "gold": [
+    {
+     "genes": [
+      "MIR6076"
+     ],
+     "pmids": [
+      "29282364"
+     ]
+    },
+    {
+     "genes": [
+      "MIR4481"
+     ],
+     "pmids": [
+      "29282364"
+     ]
+    },
+    {
+     "genes": [
+      "MIR3117"
+     ],
+     "pmids": [
+      "29282364"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "MIR6076"
+     ],
+     "pmid": "29282364",
+     "variant": "rs35650931",
+     "sentence": "Genotypes CC + CG are associated with decreased risk of Neurotoxicity Syndromes when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype GG."
+    },
+    {
+     "genes": [
+      "MIR4481"
+     ],
+     "pmid": "29282364",
+     "variant": "rs7896283",
+     "sentence": "Allele G are associated with increased risk of Neurotoxicity Syndromes when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to allele A."
+    },
+    {
+     "genes": [
+      "MIR3117"
+     ],
+     "pmid": "29282364",
+     "variant": "rs12402181",
+     "sentence": "Genotypes AA + AG are associated with decreased risk of Neurotoxicity Syndromes when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype GG."
+    }
+   ]
+  },
+  {
+   "drug": "vincristine",
+   "outcome": "peripheral neuropathy",
+   "question": "Which pharmacogenomic biomarkers predict vincristine-induced peripheral neuropathy, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "neuropathy",
+   "gold": [
+    {
+     "genes": [
+      "SLC5A7"
+     ],
+     "pmids": [
+      "29999516"
+     ]
+    },
+    {
+     "genes": [
+      "NKAIN3"
+     ],
+     "pmids": [
+      "29999516"
+     ]
+    },
+    {
+     "genes": [
+      "COCH"
+     ],
+     "pmids": [
+      "30506673"
+     ]
+    },
+    {
+     "genes": [
+      "BAHD1"
+     ],
+     "pmids": [
+      "30191766"
+     ]
+    },
+    {
+     "genes": [
+      "MRPL47"
+     ],
+     "pmids": [
+      "30191766"
+     ]
+    },
+    {
+     "genes": [
+      "SYNE2"
+     ],
+     "pmids": [
+      "30191766"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "SLC5A7"
+     ],
+     "pmid": "29999516",
+     "variant": "rs1013940",
+     "sentence": "Genotypes AG + GG are associated with increased risk of Peripheral Nervous System Diseases when treated with vincristine as compared to genotype AA."
+    },
+    {
+     "genes": [
+      "NKAIN3"
+     ],
+     "pmid": "29999516",
+     "variant": "rs10504361",
+     "sentence": "Allele A are associated with increased risk of Peripheral Nervous System Diseases when treated with vincristine as compared to allele G."
+    },
+    {
+     "genes": [
+      "COCH"
+     ],
+     "pmid": "30506673",
+     "variant": "rs1045644",
+     "sentence": "Genotypes CG + GG are associated with decreased likelihood of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype CC."
+    },
+    {
+     "genes": [
+      "BAHD1"
+     ],
+     "pmid": "30191766",
+     "variant": "rs3803357",
+     "sentence": "Genotypes AA + AC is associated with decreased likelihood of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype CC."
+    },
+    {
+     "genes": [
+      "MRPL47"
+     ],
+     "pmid": "30191766",
+     "variant": "rs10513762",
+     "sentence": "Genotypes CT + TT is associated with increased likelihood of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to genotype CC."
+    },
+    {
+     "genes": [
+      "SYNE2"
+     ],
+     "pmid": "30191766",
+     "variant": "rs2781377",
+     "sentence": "Allele A is associated with increased likelihood of Peripheral Nervous System Diseases when treated with vincristine in children with Precursor Cell Lymphoblastic Leukemia-Lymphoma as compared to allele G."
+    }
+   ]
+  },
+  {
+   "drug": "warfarin",
+   "outcome": "hemorrhage",
+   "question": "Which pharmacogenomic biomarkers predict warfarin-induced hemorrhage, and how strong is the evidence for each? Note any disagreement between sources.",
+   "outcome_in_old_vocabulary": "hemorrhage",
+   "gold": [
+    {
+     "genes": [
+      "EPHA7"
+     ],
+     "pmids": [
+      "30357299"
+     ]
+    },
+    {
+     "genes": [
+      "VEGFA"
+     ],
+     "pmids": [
+      "31068094"
+     ]
+    }
+   ],
+   "annotations": [
+    {
+     "genes": [
+      "EPHA7"
+     ],
+     "pmid": "30357299",
+     "variant": "rs114504854",
+     "sentence": "Allele A is associated with increased risk of Hemorrhage when treated with warfarin as compared to allele G."
+    },
+    {
+     "genes": [
+      "EPHA7"
+     ],
+     "pmid": "30357299",
+     "variant": "rs78132896",
+     "sentence": "Allele C is associated with increased risk of Hemorrhage when treated with warfarin as compared to allele T."
+    },
+    {
+     "genes": [
+      "VEGFA"
+     ],
+     "pmid": "31068094",
+     "variant": "rs35410204",
+     "sentence": "Genotype CC is associated with increased likelihood of Hemorrhage when treated with warfarin in people with Heart valve replacement as compared to genotypes CT + TT."
+    },
+    {
+     "genes": [
+      "VEGFA"
+     ],
+     "pmid": "31068094",
+     "variant": "rs866236",
+     "sentence": "Genotype AA is associated with increased likelihood of Hemorrhage when treated with warfarin in people with Heart valve replacement as compared to genotypes AG + GG."
+    }
+   ]
+  }
+ ],
+ "eligible_not_chosen": []
+}

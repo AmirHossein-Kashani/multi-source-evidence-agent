@@ -1,6 +1,7 @@
 """Offline test of the second candidate rule of the answer step (docs/HOLDOUT_PLAN.md section 12):
 candidate_rule.py alone (stdlib), then the switch AMG_CANDIDATE_RULE=question in the pipeline.
-No LLM and no network. Run under the cluster modules:  python tests/test_candidate_rule.py"""
+Also the refinements of section 13: date and main-finding conditions, the judge with the abstract,
+the discovery lane. No LLM and no network. Run under the cluster modules:  python tests/test_candidate_rule.py"""
 import os, sys, importlib.util
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
@@ -70,6 +71,21 @@ prompt = cr.judge_prompt(Q, pubs)
 assert "1. outcome measured: aspirin-intolerant asthma | title: CEP68" in prompt and Q in prompt
 assert cr.parse_judgement('Sure: {"1": "no", "2": "yes", "3": "Yes", "9": "yes"}', pubs) == {"1": False, "2": True, "3": True}
 assert cr.parse_judgement("1: yes\n2 : No", pubs) == {"1": True, "2": False} and cr.parse_judgement("?", pubs) == {}
+# refinements of plan section 13: date condition, main-finding condition, judge with abstract
+dates = {"1": "2021-03-01", "2": "2019-05-01", "3": "2020-01-02", "4": "2022-01-01"}
+top_a, trace_a = cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), after="2019/12/31",
+                                    date_of=lambda p: dates.get(p, ""))
+assert top_a == ["EYA1"] and trace_a["not_after"] == 2 and trace_a["after"] == "2019-12-31", (top_a, trace_a)
+dig_d = [dict(d, first_date=dates[d["pmid"]]) for d in digests]          # the date in the reading record
+assert cr.rank_candidates(ledger, dig_d, w, lambda p: abstracts.get(p, ""), after="2019-12-31")[0] == ["EYA1"]
+assert cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), after="2019-12-31")[0] == []   # no date = not later
+top_n, trace_n = cr.rank_candidates(ledger, digests, w, lambda p: abstracts.get(p, ""), require_main=True)
+assert top_n == ["EYA1", "CYP4F11"] and trace_n["not_main"] == 1 and trace["not_main"] == 0, (top_n, trace_n)
+pubs_a = cr.candidate_publications(ledger, digests, lambda p: abstracts.get(p, ""))
+assert pubs_a[1]["abstract"] == "We found EYA1 (rs1) and CYP4F11." and "abstract" not in pubs[0]
+prompt_a = cr.judge_prompt(Q, pubs_a[:2])
+assert "Study 2\ntitle: A genome-wide study of ulcer in aspirin users" in prompt_a and "abstract: We found EYA1" in prompt_a
+assert "several outcomes" in prompt_a and "several outcomes" not in prompt
 print("2. rule OK")
 
 # ---- 3. the switch in the pipeline ---------------------------------------------------------
@@ -121,6 +137,46 @@ assert out3["candidate_genes"] == ["EYA1", "CYP4F11", "CCKAR", "ZNF1"], out3["ca
 assert len(s3.llm.prompts) == 1 and out3["candidate_trace"]["outcome_match"] == "model"
 s4 = system("question"); s4.llm = FakeLLM(None)
 assert s4._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})["candidate_genes"] == ["EYA1", "CYP4F11", "ZNF1"]
-os.environ.pop("AMG_OUTCOME_MATCH")
+# AMG_OUTCOME_MATCH=model2: five publications per call with the abstract; the judgements are stored
+os.environ["AMG_OUTCOME_MATCH"] = "model2"
+s5 = system("question"); s5.llm = FakeLLM('{"1": "no", "2": "yes", "3": "yes", "4": "no"}')
+out5 = s5._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})
+assert out5["candidate_genes"] == ["EYA1", "CYP4F11", "ZNF1"] and "We found EYA1 (rs1)" in s5.llm.prompts[0]
+assert out5["candidate_trace"]["judged"] == {"1": False, "2": True, "3": True, "4": False}
+# AMG_CANDIDATE_AFTER / AMG_CANDIDATE_MAIN: the date comes from the article record
+os.environ.update({"AMG_CANDIDATE_AFTER": "2019-12-31", "AMG_CANDIDATE_MAIN": "1"})
+s6 = system("question"); s6.llm = FakeLLM('{"1": "no", "2": "yes", "3": "yes", "4": "no"}')
+for p_, d_ in dates.items():
+    s6.pubmed._article_cache.setdefault(p_, {})["first_date"] = d_
+out6 = s6._ledger_candidate_rule({"answer": "Text.", "candidate_genes": []})
+assert out6["candidate_genes"] == ["EYA1"] and "after the date of the curated tables" in out6["answer"], out6["candidate_genes"]
+for k_ in ("AMG_OUTCOME_MATCH", "AMG_CANDIDATE_AFTER", "AMG_CANDIDATE_MAIN"):
+    os.environ.pop(k_)
 print("3. switch in the pipeline OK")
+
+# ---- 4. discovery lane (AMG_DISCOVERY_LANE) -------------------------------------------------
+os.environ.update({"AMG_DISCOVERY_LANE": "AB", "AMG_DISCOVERY_N": "3", "AMG_PUBMED_AFTER": "2020/01/01"})
+s7 = system(""); calls = []
+def fake_after(term, n):
+    calls.append(term)
+    ids = ["11", "12"] if "peptic ulcer disease" in term else ["12", "13", "14"]
+    return [{"source": "PubMed", "ref": f"PMID:{i}", "pmid": i, "title": f"T{i}", "abstract": f"A{i}", "text": f"T{i}"} for i in ids]
+s7.pubmed.search_after_detailed = fake_after
+s7.llm = FakeLLM('{"1": "yes", "2": "no"}')                  # lane B: 13 kept, 14 dropped
+s7.evidence_log, s7.combo_stats = [], []
+s7._discovery_search(Q)
+assert len(calls) == 2 and calls[0].startswith("aspirin peptic ulcer disease (polymorphism") and "safety" in calls[1], calls
+log = [(e["ref"], e["via"], e["qrank"]) for e in s7.evidence_log]
+assert log == [("PMID:11", "discovery:A", 0), ("PMID:12", "discovery:A", 1), ("PMID:13", "discovery:B", 2)], log
+assert s7.discovery_stats == {"drug": "aspirin", "outcome": "peptic ulcer disease", "A": 2, "B": 2, "B_kept": 1}
+s7._log_evidence("reasoning", "q", [{"source": "PubMed", "ref": "PMID:99", "pmid": "99", "title": "T", "text": "T"}])
+assert [d["pmid"] for d in s7._papers_for_digest()] == ["11", "12", "13", "99"]       # the lane is read first
+for k_ in ("AMG_DISCOVERY_LANE", "AMG_DISCOVERY_N", "AMG_PUBMED_AFTER"):
+    os.environ.pop(k_)
+s8 = system("")
+assert s8.discovery_lane == "" and s8.candidate_after == "" and not s8.candidate_main        # defaults: off
+import xml.etree.ElementTree as ET
+art = ET.fromstring("<PubmedArticle><MedlineCitation><Article><Journal><JournalIssue><PubDate><Year>2023</Year><Month>Feb</Month></PubDate></JournalIssue></Journal><ArticleDate><Year>2022</Year><Month>11</Month><Day>30</Day></ArticleDate></Article></MedlineCitation><PubmedData><History><PubMedPubDate PubStatus='entrez'><Year>2022</Year><Month>12</Month><Day>2</Day></PubMedPubDate></History></PubmedData></PubmedArticle>")
+assert amg.PubMedSearcher._first_public_date(art) == "2022-11-30"
+print("4. discovery lane OK")
 print("CANDIDATE RULE TEST OK")

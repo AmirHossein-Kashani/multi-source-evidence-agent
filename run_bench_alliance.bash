@@ -248,20 +248,26 @@ case "$STAGE" in
     #   H2_OUT=<folder>     experiment folder: <condition>.jsonl, <condition>.settings.env,
     #                       <condition>.jobs, read_budget.json, code_state_<job>/
     #   H2_CONDS            conditions in run order, joined by + (default iter+single+plainrag).
-    #                       iter, single (needs the finished iter), plainrag, iter_nodate, seq1.
+    #                       iter, single (needs the finished iter), plainrag, iter_nodate, seq1,
+    #                       disc (single pass with the discovery lane; plan section 13).
     #   H2_SHARDS=S         S runner processes, each with its own contiguous part of the
     #                       questions, each running the condition list in order (default 3).
     #                       Parts are written as <condition>.s<k>.jsonl and joined at the end.
     #   H2_N                first N questions only (0 = all); H2_WORKERS, H2_ROUNDS, H2_K,
     #                       H2_BATCHES, H2_GENES override the defaults below.
+    #   H2_SET=custom       H2_DIR=<folder with the two cut tables>, H2_QUESTIONS=<file in it,
+    #                       default holdout_questions.jsonl>, H2_CUT=<last day of the tables,
+    #                       YYYY-MM-DD> (the question sets of plan section 13)
     case "${H2_SET:-dev}" in
-      dev)  H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2019"; AFTER="2020/01/01" ;;
-      test) H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2022"; AFTER="2023/01/01" ;;
-      update_dev)  H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2019_update"; AFTER="2020/01/01" ;;
-      update_test) H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2022_update"; AFTER="2023/01/01" ;;
+      dev)  H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2019"; AFTER="2020/01/01"; CUT="2019-12-31" ;;
+      test) H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2022"; AFTER="2023/01/01"; CUT="2022-12-31" ;;
+      update_dev)  H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2019_update"; AFTER="2020/01/01"; CUT="2019-12-31" ;;
+      update_test) H="$SLURM_SUBMIT_DIR/dataset/ADR_DataSet_2022_update"; AFTER="2023/01/01"; CUT="2022-12-31" ;;
+      custom) H="$SLURM_SUBMIT_DIR/${H2_DIR:?set H2_DIR}"; CUT="${H2_CUT:?set H2_CUT (YYYY-MM-DD)}"
+              AFTER="$(date -d "$CUT + 1 day" +%Y/%m/%d)" ;;
       *) echo "unknown H2_SET=${H2_SET}"; exit 1 ;;
     esac
-    Q="$H/holdout_questions.jsonl"
+    Q="$H/${H2_QUESTIONS:-holdout_questions.jsonl}"
     OUT="${H2_OUT:?set H2_OUT to the experiment folder}"; mkdir -p "$OUT"
     NQ="${H2_N:-0}"; [ "$NQ" -gt 0 ] || NQ="$(wc -l < "$Q")"
     W="${H2_WORKERS:-6}"; ROUNDS="${H2_ROUNDS:-3}"; K="${H2_K:-10}"
@@ -316,12 +322,27 @@ case "$STAGE" in
         plainrag)    ( plain_rag_env; common
                        export AMG_PUBMED_PROMPT_ITEMS=8
                        run_cond plainrag "$k" ) ;;
+        llmonly)     ( baselineA_env          # the model alone: no tables, no search (rule F4, plan 13.5)
+                       run_cond llmonly "$k" ) ;;
+        disc)        # Single pass with the discovery lane (docs/HOLDOUT_PLAN.md section 13): the
+                     # lane's publications are read first, then the ones of the gene-anchored
+                     # search, H2_READ publications per question in all (default 36). The
+                     # answer lists the candidates matched to the question, judged with the
+                     # abstract; H2_RULE_AFTER=1 adds the date condition, H2_RULE_MAIN=1 the
+                     # main-finding condition. H2_LANE=A|AB, H2_LANE_N results per lane query.
+                     ( phase13_env; common
+                       export AMG_DIGEST_MAX_PAPERS="${H2_READ:-36}"
+                       export AMG_DISCOVERY_LANE="${H2_LANE:-AB}" AMG_DISCOVERY_N="${H2_LANE_N:-30}"
+                       export AMG_CANDIDATE_RULE=question AMG_OUTCOME_MATCH=model2
+                       [ "${H2_RULE_AFTER:-0}" != "1" ] || export AMG_CANDIDATE_AFTER="$CUT"
+                       [ "${H2_RULE_MAIN:-0}" != "1" ] || export AMG_CANDIDATE_MAIN=1
+                       run_cond disc "$k" ) ;;
         *) echo "unknown condition $1" ;;
       esac
     }
     # the code that this job runs: commit, uncommitted changes, untracked code files
     code_state "$OUT/code_state_${SLURM_JOB_ID}"
-    cp "$Q" "$OUT/questions.jsonl"; cp "$H/holdout_stats.json" "$OUT/questions_stats.json"
+    cp "$Q" "$OUT/questions.jsonl"; cp "$H/holdout_stats.json" "$OUT/questions_stats.json" 2>/dev/null || true
     L="amg_holdout2_${SLURM_JOB_ID}"
     PIDS=""
     for k in $(seq 0 $(( SHARDS - 1 ))); do

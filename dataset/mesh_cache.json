@@ -14640,6 +14640,42 @@
  "valproic acid plasma concentrations": null,
  "valproic acid-induced hepatotoxicity": null,
  "valspodar": null,
+ "vancomycin": {
+  "entry_terms": [
+   "Vancomycin",
+   "Vancomycin Hydrochloride",
+   "Hydrochloride, Vancomycin",
+   "Vancocin",
+   "Vancocine",
+   "Vancocin HCl",
+   "Vancomycin Lilly",
+   "Vancomycin Sulfate",
+   "Sulfate, Vancomycin",
+   "Vancomycin Phosphate (1:2)",
+   "Vancomycin Phosphate (1:2), Decahydrate",
+   "Diatracin",
+   "AB-Vancomycin",
+   "Vanco Azupharma",
+   "VANCO-cell",
+   "Vanco-saar",
+   "Vancomicina Abbott",
+   "Vancomicina Chiesi",
+   "Vancomicina Combino Phar",
+   "Vancomicina Norman",
+   "Vancomycin-ratiopharm",
+   "Vancomycin Hexal",
+   "Vancomycine Dakota"
+  ],
+  "heading": "Vancomycin",
+  "parents": [
+   "Glycopeptides"
+  ],
+  "tree": [
+   "D09.400.420.925",
+   "D12.644.233.925"
+  ],
+  "uid": "68014640"
+ },
  "vardenafil": {
   "entry_terms": [
    "Vardenafil Dihydrochloride",
