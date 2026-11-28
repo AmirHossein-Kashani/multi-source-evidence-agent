@@ -18,7 +18,9 @@ precision). *Slice 2022* = tables cut back to 2022-12-31 (33 questions, 68 items
 Qwen2.5-14B on a local Ollama server in every step.
 
 Raw result rows (`*.jsonl` in the run folders) are not in git. A copy of all run folders is in
-the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.tar.gz`.
+the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_20261126.tar.gz`
+(steps 1 to 7) and `AMG-RAG_holdout_results_section13_20261128.tar.gz` (steps 9 and 10: the
+folders `v6_*`, `v6b_*` and `v7_2016`, with the plan, this log and the achievements file).
 
 ## Overview
 
