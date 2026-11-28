@@ -23,6 +23,9 @@ is needed to run it again. The task files are in `dataset/ADR_DataSet_2022/` (te
 | `v5_answer_dev_model/`, `v5_answer_test_model/` | 2026-11-26 | development; test (not a test of this change) | The same replay with the outcome match by the model (`AMG_OUTCOME_MATCH=model`, `--judged`). The change was designed after the test replay of `v5_answer_test/`, so its numbers on the test questions are not a test (plan 12.6). |
 | `v6_smoke/` | 2026-11-26 | development (2019), first 3 questions | Smoke test of condition `disc` (discovery lane, judge with the abstract; plan section 13): job 28816966, 17 minutes. A check of code and cost, not a result. |
 | `v6_dev/` | 2026-11-27 | development (2019) | Condition `disc` on the 22 questions (job 28818418, 1 h 38): `disc.jsonl`, the replays of the list conditions (`disc_plain`, `disc_after`, `disc_main`, `disc_after_main`, `disc_lead`, `disc_after_lead`), `scores.md`, `funnel.md`, `equal_list.md`; PaperQA2 on the publications of the run (`paperqa_eq_disc`, `paperqa_ret_disc`, job 28841758) and with the date of the tables in its question (`paperqa_eq_disc_date`, job 28843100). Plan 13.6. |
+| `v6_test/` | 2026-11-27 | slice 2022, used as development data here | Condition `disc` on the 33 questions (jobs 28818420 and 28818421, 2 h 33 in all), the same files as `v6_dev/` plus `disc_after_lead_k20`; PaperQA2 on the publications of the run with and without the date in its question, read and retrieved (`paperqa_eq_disc`, `paperqa_ret_disc`, `paperqa_eq_disc_date`, `paperqa_ret_disc_date`, job 28850125). Plan 13.6. |
+| `v7_2016/` | 2026-11-28 | **unseen test: slice 2016** (19 questions, 56 items) | The frozen configuration of plan 13.7 (`disc`, job 28857759, commit 334b074), the model alone (`llmonly`, same job), the earlier system (`iter`, job 28857760), PaperQA2 on the publications of `disc`, read and retrieved, with and without the date in its question (job 28935008); replays of the other list conditions, `scores.md`, `funnel.md`, `equal_list.md`. Rules written before the run: plan 13.5; result: plan 13.8. |
+| `v6b_dev/`, `v6b_test/` | 2026-11-27 | development (2019); slice 2022 as development data | Check runs of the reading switches `H2_LANE_READ=24` and `H2_TITLE_ONLY=1` with the list conditions set in the run: `rerun/` holds the questions whose reading queue changes (9 and 11; jobs 28847477 and 28850135; question files `holdout_questions_lanecap.jsonl` in the slice folders), `disc.jsonl` is `rerun/disc.jsonl` joined with the other questions of `v6_dev/` and `v6_test/` (`merge_rerun.py`; every row holds `merged_from`). Read these folders through the `disc_*` replays; the row `disc` mixes two settings. Plan 13.6. |
 
 ## Results in short
 
@@ -426,6 +429,65 @@ Development slice 2019 (`v6_dev/`, 45 items):
 share -0.04 (-0.24 to +0.20) and +0.09 (-0.20 to +0.28); level at equal list length
 (`equal_list.md`). A development result: lane, judge and condition were made with these
 questions in view. The test is slice 2016 (plan 13.5).
+
+Slice 2022 as development data (`v6_test/`, 68 items):
+
+| | items named | genes beyond the old tables | confirmed |
+|---|---|---|---|
+| `disc` | 35 | 127 | 37% |
+| `disc` + date + leading-finding, K = 10 (`disc_after_lead`) | 36 | 94 | 50% |
+| `disc` + date + leading-finding, K = 20 (`disc_after_lead_k20`) | 39 | 102 | 49% |
+| stored `iter`: first rule; rule of section 12 | 20; 18 | 164; 75 | 26%; 43% |
+| stored `single`: first rule; rule of section 12 | 19; 22 | 169; 80 | 20%; 44% |
+| PaperQA2 on the publications of `disc`: read; retrieved | 25; 26 | 56; 63 | 54%; 52% |
+| PaperQA2 with the date in its question: read; retrieved | 24; 36 | 56; 67 | 55%; 61% |
+
+`disc_after_lead_k20` minus the four PaperQA2 runs: items +0.21, +0.19, +0.22, +0.04 (every
+interval holds zero); confirmed share -0.05, -0.03, -0.06, -0.12 (zero inside); at equal list
+length 21 against 25 correct genes on the publications read (-0.12 to -0.01). The same list on
+slice 2019: 21 items, 84 genes, 77%; items +0.24, +0.24, +0.20 against PaperQA2 (every interval
+above zero).
+
+**Unseen test, slice 2016 (`v7_2016/`, 56 items; rules of plan 13.5, result in plan 13.8):**
+
+| | items named | genes beyond the old tables | confirmed |
+|---|---|---|---|
+| `disc`, frozen configuration | 10 | 79 | 39% |
+| `iter`, the system before sections 12 and 13 | 9 | 87 | 25% |
+| model alone | 1 | 13 | 15% |
+| PaperQA2 on the publications of `disc`: read; retrieved | 3; 6 | 37; 23 | 43%; 43% |
+| PaperQA2 with the date in its question: read; retrieved | 6; 5 | 29; 33 | 69%; 64% |
+
+`disc` minus PaperQA2: items +0.12 (+0.05 to +0.29) and +0.07 (-0.02 to +0.20); with the date
++0.07 and +0.09 (both intervals touch zero); confirmed share -0.04 and -0.04 (zero inside),
+with the date -0.30 (-0.44 to -0.04) and -0.24 (-0.45 to +0.03); level at equal list length.
+By the rules: no advantage over PaperQA2, and behind on the confirmed share when PaperQA2 has
+the date. Against `iter`: items +0.02 (-0.20 to +0.26), confirmed share +0.14 (-0.07 to +0.28).
+
+```bash
+C=BENCH_STAGE=holdout2,H2_SET=custom,H2_DIR=dataset/ADR_DataSet_2016,H2_CUT=2016-12-31,H2_OUT=results/holdout/v7_2016,H2_READER=v2,H2_SHARDS=3,H2_WORKERS=6,OLLAMA_NUM_PARALLEL=8,OLLAMA_CONTEXT_LENGTH=32768
+sbatch --export=ALL,$C,H2_CONDS=disc+llmonly,H2_K=20,H2_LANE_READ=24,H2_TITLE_ONLY=1,H2_FINDING_KIND=1,H2_RULE_AFTER=1,H2_RULE_LEAD=3 --gres=gpu:h100:1 --time=02:15:00 run_bench_alliance.bash
+sbatch --dependency=afterany:<job above> --export=ALL,$C,H2_CONDS=iter,H2_ROUNDS=2,H2_K=10 --gres=gpu:h100:1 --time=02:00:00 run_bench_alliance.bash
+N=results/holdout/v7_2016; E=/scratch/kashi77/ext_baselines/holdout_equal
+for sc in digested:eq retrieved:ret; do python extbase/build_equal_corpus.py --results $N/disc.jsonl --scope ${sc%%:*} --tables --titles \
+    --out $E/v7_2016_disc_${sc##*:} --fulltext-cache dataset/fulltext_cache --abstracts /scratch/kashi77/ext_baselines/holdout/corpus_pubmed; done
+python extbase/make_date_questions.py $N 2016-12-31
+sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=4,EQ_RUNS="v7_2016:disc:eq v7_2016:disc:ret v7_2016:disc:eq:date v7_2016:disc:ret:date" \
+    --gres=gpu:h100:1 --mem=64G --time=01:15:00 run_extbase_alliance.bash
+K=20 K2=10 bash score_disc.bash dataset/ADR_DataSet_2016 2016-12-31 $N iter=$N/iter.jsonl llmonly=$N/llmonly.jsonl
+```
+
+A repeat of these commands reads other publications (next paragraph), so it gives other
+numbers; the stored rows are the result.
+
+Two facts for anyone who repeats a run (plan 13.6):
+
+- **The relevance order of PubMed is not stable.** The same `esearch` call gives different
+  lists of 30 from call to call; two runs of one configuration share about 82% of the lane hits
+  and 66% of the publications read, and differ by several items. Compare settings inside one
+  run (`replay_answer_step.py`, `score_disc.bash`), not between runs.
+- **Two searching runs must not run at the same time.** There is no NCBI key; one run with
+  three runner processes is at the request limit. Chain the jobs with `--dependency=afterany`.
 
 ```bash
 C=BENCH_STAGE=holdout2,H2_CONDS=disc,H2_READER=v2,H2_SHARDS=3,H2_WORKERS=6,H2_K=10,OLLAMA_NUM_PARALLEL=8,OLLAMA_CONTEXT_LENGTH=32768

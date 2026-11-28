@@ -33,7 +33,7 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
 | 7 | 11-26 | Repair of the step from the ledger to the answer: a list matched to the question | Same correct genes with half the genes; confirmed share 43% to 44% against 20% to 26%; level with PaperQA2, not ahead. |
 | 8 | 11-27 | Where are the items lost now? | In the search: the gold publication is found for 33% to 47% of the items. |
 | 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Development: 19 to 21 of 45 items with 75% to 77% confirmed (slice 2019) and 36 to 39 of 68 with 49% to 50% (slice 2022); earlier system 16 to 22 items with 20% to 44%. PaperQA2 on the same publications: 10 to 12 and 24 to 36 items. Ahead of PaperQA2 on items on slice 2019, not separated on slice 2022. PubMed's relevance order found to be unstable. |
-| 10 | planned | Unseen test on slice 2016 with rules written before the run | Not started. |
+| 10 | 11-27 to 11-28 | Unseen test on slice 2016 with rules written before the run | 10 of 56 items with 39% confirmed; earlier system 9 with 25%; PaperQA2 3 to 6 with 43% to 69%. No advantage over PaperQA2 by the rules; behind on the confirmed share when PaperQA2 has the date. The list conditions hold on unseen questions. |
 
 ## Step 1. First design (2026-11-17)
 
@@ -258,11 +258,66 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
   + leading-finding with N = 3, K = 20). A stable search is the next change that the system
   needs; it is left for after the test.
 
-## Step 10. Unseen test on slice 2016 (planned)
+## Step 10. Unseen test on slice 2016 (2026-11-27)
 
 - **Questions:** `dataset/ADR_DataSet_2016/` (19 questions, 56 items; built 2026-11-27, not
   used in any run or analysis). Limits known before the run: plan 13.4.
 - **Rules F1 to F4:** plan 13.5, written before any run on the slice.
 - **Runs:** `disc` (frozen in plan 13.7), `iter` as the earlier system, model alone, PaperQA2
   on the publications of `disc`, PaperQA2 with the date of the tables in its question.
-- **Result:** (to be filled; plan 13.8.)
+- **Frozen configuration (plan 13.7, commit 334b074, before the first job):** lane `AB`, 36
+  publications with at most 24 for the lane, title-only reading, evidence kind of the finding,
+  second reader, list = rule of step 7 + date + leading-finding (N = 3), K = 20. One run
+  counts; no run is repeated to get another result.
+- **Jobs:** 28857759 (`disc`, then the model alone; submitted 10:14, limit 2 h 15) and
+  28857760 (`iter` with the settings of `v4_test`; starts when the first job ends, because
+  two searching runs must not share the NCBI request limit); folder `results/holdout/v7_2016/`.
+- **Job 28857759 (waited 14 h 43 in the queue, ran 2026-11-28 00:57 to 02:26; commit
+  334b074):** `disc` and the model alone, 19 questions each, no failed call. Checks of plan
+  13.7: the list of the run equals the replay of the same conditions for 19 of 19 questions;
+  the reading order equals the simulated queue for 19 of 19 (13 questions had more than 24
+  lane publications).
+- **PaperQA2 input:** corpora `v7_2016_disc_eq` (415 publications) and `v7_2016_disc_ret`
+  (913), built with the new option `--titles` of `extbase/build_equal_corpus.py`: a
+  publication without abstract and full text gets a file with its title, because our run
+  reads such a title (4 in `eq`, 11 in `ret`). Changed before any PaperQA2 run on the slice;
+  it gives PaperQA2 more, not less. Job 28935008 (four question sets).
+- **First numbers (`disc` and the model alone; the comparisons wait for the other runs):**
+  `disc` names 10 of 56 items with 79 genes beyond the old tables, 31 confirmed (39%); the
+  model alone names 1 item (13 genes, 2 confirmed). The gold publication is retrieved for 18
+  of 56 items (lane A 17, lane B 0); 36 of the 46 lost items are lost in the search.
+- **Jobs 28857760 (`iter`, 05:27 to 06:45) and 28935008 (PaperQA2, four question sets, 05:15
+  to 05:47):** complete, 19 questions each.
+- **Result (plan 13.8; `v7_2016/scores.md`, `funnel.md`, `equal_list.md`):**
+
+  | system | items of 56 | genes beyond the old tables | confirmed |
+  |---|---|---|---|
+  | `disc` (frozen) | 10 | 79 | 39% |
+  | `iter` (earlier system) | 9 | 87 | 25% |
+  | model alone | 1 | 13 | 15% |
+  | PaperQA2: read; retrieved | 3; 6 | 37; 23 | 43%; 43% |
+  | PaperQA2 with the date in its question: read; retrieved | 6; 5 | 29; 33 | 69%; 64% |
+
+  - F1 (against `iter`): not supported. Items +0.02 [-0.20, +0.26], confirmed share +0.14
+    [-0.07, +0.28]. `disc` finds the gold publication for 18 items against 6 and names an item
+    in 9 questions against 4.
+  - F2 (against PaperQA2): items +0.12 [+0.05, +0.29] on the publications read and +0.07
+    [-0.02, +0.20] on the ones retrieved, so by the rule not separated; confirmed share not
+    separated. Against PaperQA2 with the date: items +0.07 and +0.09 with intervals that touch
+    zero; confirmed share behind (-0.30 [-0.44, -0.04] and -0.24 [-0.45, +0.03]).
+  - F3 (equal list length): level.
+  - F4: the model alone names 1 item.
+  - **Claim of an advantage over PaperQA2: not supported.** Our list names more correct genes
+    because it names more genes; per listed gene it is level, and behind when PaperQA2 knows
+    the date of the tables.
+  - Secondary, as stated before the run: the two list conditions give the same 10 items with
+    79 genes in place of 128 and 39% confirmed in place of 24% (difference 0.15 [0.04, 0.25]).
+  - Losses: 36 of the 46 other items in the search (18 are one study of capecitabine).
+- **A wrong count found:** plan 13.4 and 13.7 said that the largest question holds 13 items;
+  the question file holds 19 (it was never changed). Marked in the plan.
+- **Decision:** no further change on these questions; the three gold windows of the ClinPGx
+  download are used. What stands: the hold-out task and its controls, the reading benchmark,
+  the list conditions (confirmed share, three slices), the search lane on development data,
+  the unstable relevance order of PubMed. What does not stand: an advantage over PaperQA2.
+- **Records:** plan 13.8, `results/holdout/README.md`, `docs/ACHIEVEMENTS_v1.5.md` (B10, A8,
+  L7, N13; open O18 a stable search, O19 new gold for a further test).

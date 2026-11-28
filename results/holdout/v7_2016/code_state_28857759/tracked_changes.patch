@@ -1,0 +1,33 @@
+diff --git a/docs/EXPERIMENT_LOG.md b/docs/EXPERIMENT_LOG.md
+index b688683..47cb888 100644
+--- a/docs/EXPERIMENT_LOG.md
++++ b/docs/EXPERIMENT_LOG.md
+@@ -33,7 +33,7 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
+ | 7 | 11-26 | Repair of the step from the ledger to the answer: a list matched to the question | Same correct genes with half the genes; confirmed share 43% to 44% against 20% to 26%; level with PaperQA2, not ahead. |
+ | 8 | 11-27 | Where are the items lost now? | In the search: the gold publication is found for 33% to 47% of the items. |
+ | 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Development: 19 to 21 of 45 items with 75% to 77% confirmed (slice 2019) and 36 to 39 of 68 with 49% to 50% (slice 2022); earlier system 16 to 22 items with 20% to 44%. PaperQA2 on the same publications: 10 to 12 and 24 to 36 items. Ahead of PaperQA2 on items on slice 2019, not separated on slice 2022. PubMed's relevance order found to be unstable. |
+-| 10 | planned | Unseen test on slice 2016 with rules written before the run | Not started. |
++| 10 | 11-27 | Unseen test on slice 2016 with rules written before the run | Running (jobs 28857759, 28857760). |
+ 
+ ## Step 1. First design (2026-11-17)
+ 
+@@ -258,11 +258,18 @@ the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_<date>.
+   + leading-finding with N = 3, K = 20). A stable search is the next change that the system
+   needs; it is left for after the test.
+ 
+-## Step 10. Unseen test on slice 2016 (planned)
++## Step 10. Unseen test on slice 2016 (2026-11-27)
+ 
+ - **Questions:** `dataset/ADR_DataSet_2016/` (19 questions, 56 items; built 2026-11-27, not
+   used in any run or analysis). Limits known before the run: plan 13.4.
+ - **Rules F1 to F4:** plan 13.5, written before any run on the slice.
+ - **Runs:** `disc` (frozen in plan 13.7), `iter` as the earlier system, model alone, PaperQA2
+   on the publications of `disc`, PaperQA2 with the date of the tables in its question.
++- **Frozen configuration (plan 13.7, commit 334b074, before the first job):** lane `AB`, 36
++  publications with at most 24 for the lane, title-only reading, evidence kind of the finding,
++  second reader, list = rule of step 7 + date + leading-finding (N = 3), K = 20. One run
++  counts; no run is repeated to get another result.
++- **Jobs:** 28857759 (`disc`, then the model alone; submitted 10:14, limit 2 h 15) and
++  28857760 (`iter` with the settings of `v4_test`; starts when the first job ends, because
++  two searching runs must not share the NCBI request limit); folder `results/holdout/v7_2016/`.
+ - **Result:** (to be filled; plan 13.8.)

@@ -48,6 +48,9 @@ def main():
     ap.add_argument("--abstracts", nargs="*", default=[])
     ap.add_argument("--scope", choices=["digested", "retrieved"], default="digested")
     ap.add_argument("--fulltext-cache", default=os.path.join(HERE, "dataset", "fulltext_cache"))
+    ap.add_argument("--titles", action="store_true",
+                    help="a publication without abstract and full text gets a file with its title "
+                         "(for runs with AMG_DIGEST_TITLE_ONLY=1)")
     ap.add_argument("--tables", action="store_true",
                     help="add every table of the cached full text (runs with the second reading step, "
                          "docs/HOLDOUT_PLAN.md 11.4 E5: that step reads up to six table parts per publication)")
@@ -71,7 +74,7 @@ def main():
         if args.scope == "digested":
             return [(str(d.get("pmid", "")), d.get("title", ""), d.get("source") != "abstract")
                     for d in r.get("paper_digests", [])]
-        return [((e.get("ref") or "").replace("PMID:", "").split("/")[0].strip(), "", None)
+        return [((e.get("ref") or "").replace("PMID:", "").split("/")[0].strip(), e.get("title", "") or "", None)
                 for e in r.get("evidence_log", []) if e.get("source") == "PubMed"]
 
     need = sorted({p for r in recs for p, _, _ in publications(r) if p.isdigit() and not find(p)})
@@ -88,7 +91,7 @@ def main():
         os.makedirs(qdir, exist_ok=True)
         for old in os.listdir(qdir):
             os.remove(os.path.join(qdir, old))
-        rows, n_full, n_tab, no_text = [], 0, 0, []
+        rows, n_full, n_tab, n_title, no_text = [], 0, 0, 0, []
         seen = set()
         for pmid, dtitle, as_full in publications(r):
             if not pmid.isdigit() or pmid in seen:
@@ -110,8 +113,12 @@ def main():
                                                     ([t["foot"]] if t.get("foot") else []))
                         n_tab += 1
             if not abstract and not full:
-                no_text.append(pmid)
-                continue
+                # --titles: our run reads such a publication from its title
+                # (AMG_DIGEST_TITLE_ONLY, plan 13.6), so PaperQA2 gets the title as its text
+                if not (args.titles and len(title.split()) >= 4):
+                    no_text.append(pmid)
+                    continue
+                n_title += 1
             path = os.path.join(qdir, f"PMID_{pmid}.txt")
             with open(path, "w", encoding="utf-8") as f:
                 f.write(f"{title}\n\nPMID: {pmid}. {journal} ({year}).\n\n{abstract}\n" + (f"\n{full}\n" if full else ""))
@@ -121,7 +128,7 @@ def main():
             w.writerow(["file_location", "title", "journal", "year", "doi"])
             w.writerows(rows)
         summary[str(r["id"])] = {"publications": len(seen), "files": len(rows), "with_full_text": n_full,
-                                 "tables": n_tab,
+                                 "tables": n_tab, "title_only": n_title,
                                  "read_by_our_run": (r.get("read_counts") or {}).get("publications"),
                                  "digested_by_our_run": len(r.get("paper_digests", [])),
                                  "without_text": no_text}
@@ -130,8 +137,8 @@ def main():
               open(os.path.join(out, "equal_corpus.json"), "w"), indent=1)
     tot = lambda k: sum(s[k] for s in summary.values())                # noqa: E731
     print(f"[equal] {args.scope}: {len(summary)} questions -> {out}: {tot('files')} files for {tot('publications')} "
-          f"publications ({tot('with_full_text')} with full text, {tot('tables')} tables; {sum(len(s['without_text']) for s in summary.values())} "
-          f"without any text) | our run read {tot('read_by_our_run')}, digested {tot('digested_by_our_run')}")
+          f"publications ({tot('with_full_text')} with full text, {tot('tables')} tables, {tot('title_only')} with the title only; "
+          f"{sum(len(s['without_text']) for s in summary.values())} without any text) | our run read {tot('read_by_our_run')}, digested {tot('digested_by_our_run')}")
 
 
 if __name__ == "__main__":

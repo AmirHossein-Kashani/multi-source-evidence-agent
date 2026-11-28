@@ -1403,7 +1403,8 @@ Offline test: `tests/test_candidate_rule.py` (parts 2 to 5).
   gold publication is shared with them (their gold is from 2020 on).
   Limits, known before the run: (a) 19 questions give wide intervals, and three questions hold
   25 of the 56 items (capecitabine and hand-foot syndrome 13, contraceptives and venous
-  thrombosis 6, vincristine and peripheral neuropathy 6); (b) four drug and outcome topics
+  thrombosis 6, vincristine and peripheral neuropathy 6) [count corrected on 2026-11-28: the
+  capecitabine question holds 19 items and the three questions 31; see 13.8]; (b) four drug and outcome topics
   also occur in an earlier slice with other gold genes (clozapine and neutropenia, ethanol and
   alcohol abuse, vincristine and peripheral neuropathy, vincristine and neurotoxicity);
   (c) the history file of the summary annotations starts in 2014, so the 2016 copy of
@@ -1808,7 +1809,7 @@ it would need full development runs.
 
 Chosen on slices 2019 and 2022 only (13.6). No question, gold item or publication of slice 2016
 was run or looked at; known of it were the counts of 13.4, among them that one question holds
-13 of the 56 items.
+13 of the 56 items [19; the count of 13.4 was wrong, see 13.8].
 
 **`disc` (the system under test).**
 
@@ -1864,4 +1865,118 @@ only against the two runs without the date, the statement is the weaker one of 1
   to our list; equal list length level or slightly behind. With 19 questions and three
   questions that hold 25 of the 56 items, "not separated" is the likely reading of most rules.
 
-### 13.8 Result on slice 2016 (to be filled)
+### 13.8 Result on slice 2016 (2026-11-28)
+
+**Runs** (`results/holdout/v7_2016/`; code at commit 334b074 for the two runs of our system).
+
+| run | job | time | note |
+|---|---|---|---|
+| `disc`, then the model alone | 28857759 | 2026-11-28 00:57 to 02:26 (14 h 43 in the queue) | 19 questions each, no failed call; 666 publications read, 3,866 reading calls |
+| `iter` (earlier system) | 28857760 | 05:27 to 06:45 | 19 questions, 1 reading call without a record |
+| PaperQA2, four question sets | 28935008 | 05:15 to 05:47 | corpora `v7_2016_disc_eq` (415 publications) and `v7_2016_disc_ret` (913) |
+
+One change after 13.7 and before any PaperQA2 run on the slice: `extbase/build_equal_corpus.py
+--titles` writes a file with the title for a publication that has no abstract and no full text
+(4 in `eq`, 11 in `ret`), because our run reads such a title. PaperQA2 gets more with it.
+
+The checks of 13.7: the list that the run made equals the replay of the same conditions for
+19 of 19 questions; the reading order equals the simulated queue for 19 of 19 (13 questions
+had more than 24 lane publications).
+
+**Scores** (56 items; "genes" = named genes beyond the old tables; `scores.md`).
+
+| system | items named | questions with an item | genes | confirmed |
+|---|---|---|---|---|
+| `disc` (frozen configuration) | 10 | 9 of 19 | 79 | 31 (39%) |
+| `iter` (the system before sections 12 and 13) | 9 | 4 of 19 | 87 | 22 (25%) |
+| model alone | 1 | 1 of 19 | 13 | 2 (15%) |
+| PaperQA2, publications read (`eq`) | 3 | 3 of 19 | 37 | 16 (43%) |
+| PaperQA2, publications retrieved (`ret`) | 6 | 6 of 19 | 23 | 10 (43%) |
+| PaperQA2 `eq`, date in the question | 6 | 6 of 19 | 29 | 20 (69%) |
+| PaperQA2 `ret`, date in the question | 5 | 5 of 19 | 33 | 21 (64%) |
+
+`disc` minus the other system (paired cluster bootstrap over the 19 questions, B = 5,000):
+
+| against | items named | confirmed share |
+|---|---|---|
+| `iter` | +0.02 [-0.20, +0.26] | +0.14 [-0.07, +0.28] |
+| model alone | +0.16 [+0.07, +0.34] | +0.24 [-0.04, +0.50] |
+| PaperQA2 `eq` | +0.12 [+0.05, +0.29] | -0.04 [-0.26, +0.28] |
+| PaperQA2 `ret` | +0.07 [-0.02, +0.20] | -0.04 [-0.27, +0.12] |
+| PaperQA2 `eq`, date | +0.07 [-0.00, +0.22] | -0.30 [-0.44, -0.04] |
+| PaperQA2 `ret`, date | +0.09 [-0.00, +0.22] | -0.24 [-0.45, +0.03] |
+
+Equal list length (`equal_list.md`; the first m genes of our list against the m genes of
+PaperQA2):
+
+| against | our m genes, confirmed | PaperQA2 | confirmed share, difference | correct genes | difference |
+|---|---|---|---|---|---|
+| `eq` | 34, 50% | 37, 43% | +0.07 [-0.03, +0.23] | 6 against 3 | +0.05 [+0.00, +0.17] |
+| `ret` | 22, 36% | 23, 43% | -0.07 [-0.30, +0.10] | 5 against 6 | -0.02 [-0.08, +0.00] |
+| `eq`, date | 29, 62% | 29, 69% | -0.07 [-0.13, +0.00] | 6 against 6 | +0.00 [-0.03, +0.07] |
+| `ret`, date | 32, 56% | 33, 64% | -0.07 [-0.30, +0.06] | 6 against 5 | +0.02 [-0.06, +0.09] |
+
+**The rules of 13.5.**
+
+- **F1, against the earlier system: not supported.** Items +0.02 with an interval from -0.20
+  to +0.26; confirmed share +0.14 with zero inside the interval. `disc` finds the gold
+  publication for 18 items against 6, and names an item in 9 questions against 4; `iter` gets
+  7 of its 9 items in two questions, and 2 of them (contraceptives, `ABO` and `F11`) from a
+  publication on another condition that the judge of `disc` puts off the question.
+- **F2, against PaperQA2 on the same publications.**
+  Without the date in its question: items ahead on `eq` and not on `ret`, so by the rule (both
+  corpora) *not separated*; confirmed share *not separated*.
+  With the date in its question: items *not separated* (both intervals touch zero); confirmed
+  share *behind* (the interval is below zero on `eq`; 39% against 69% and 64%).
+- **F3, equal list length: level.** Every interval holds zero.
+- **Claim of an advantage over PaperQA2: not supported.** Our list names more items in every
+  comparison (10 against 3 to 6) and it does so with more genes (79 against 23 to 37); at
+  equal list length the two are level. When PaperQA2 knows the date of the tables, as our
+  system does, its list has a higher confirmed share than ours.
+- **F4, the model alone: 1 of 56 items.** The items are not in the model's memory.
+
+**A wrong count in 13.4 and 13.7.** They say that the capecitabine question holds 13 items
+and that three questions hold 25 of the 56. The question file holds 19 and 31; it was not
+changed after 13.4 was written (commit 6cde2e6), the count in the text was wrong. The two
+passages keep their text with a note. For the rules this changes nothing; it makes the
+intervals wider than was said, and the list length of 20 (13.7) could have held all 19.
+
+**Against what was expected in 13.7.** More items than PaperQA2 without the date: yes as a
+count, with the interval above zero on one corpus of two. Confirmed share not separated: yes
+without the date; with the date our list is behind, which the development slices did not show
+(there the differences were -0.06 to -0.12 with zero inside). Equal list length level: yes.
+
+**Rows that decide nothing (replays on the run, as stated in 13.7).**
+
+| list | items | genes | confirmed | confirmed share minus `disc` |
+|---|---|---|---|---|
+| no condition | 10 | 128 | 31 (24%) | -0.15 [-0.25, -0.04] |
+| date condition | 10 | 118 | 31 (26%) | -0.13 [-0.21, -0.03] |
+| leading-finding condition | 10 | 83 | 31 (37%) | -0.02 [-0.06, +0.00] |
+| date + leading-finding, K = 10 | 10 | 69 | 26 (38%) | -0.02 [-0.03, +0.02] |
+| date + main-finding | 10 | 66 | 30 (45%) | +0.06 [+0.01, +0.12] |
+
+The two list conditions do on unseen questions what they did on the development slices: the
+same items with 79 genes in place of 128, and a confirmed share of 39% in place of 24%.
+
+**Where the 46 other items are lost** (`funnel.md`): 36 in the search (18 of them one study
+of capecitabine and hand-foot syndrome, 6 of contraceptives and venous thrombosis), 2 found
+and not read, 5 in the reading step, 3 not a candidate. The gold publication is retrieved for
+18 of 56 items, 17 of them by lane A and none by lane B. On this slice the search window is nine years
+(2017 to 2026) and the gold publications are of its first three years.
+
+**What the three slices say together.**
+
+- Supported on unseen questions: the list conditions raise the confirmed share with no loss
+  of items (rows above; the interval of the difference is above zero).
+- Supported on development data only: the search lane finds more gold publications (27 against
+  15 to 21 of 45; 57 against 27 of 68; on slice 2016 18 against 6) and `disc` names more items
+  than the earlier system on slices 2019 and 2022; on slice 2016 the item difference is +0.02.
+- Not supported: an advantage over PaperQA2 on the same publications. Our system names more
+  genes and with them more correct ones; per listed gene it is level with PaperQA2, and behind
+  PaperQA2 when the date of the tables is in its question.
+- A limit of every run: the relevance order of PubMed is not stable (13.6).
+
+No further change is made on these questions. The three gold windows of the ClinPGx download
+(2017 to 2019, 2020 to 2022, 2023 on) are used; a further test needs new gold, for instance
+the associations that ClinPGx added after the download of 2026-07-05.
