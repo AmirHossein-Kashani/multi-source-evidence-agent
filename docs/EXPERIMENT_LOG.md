@@ -684,3 +684,49 @@ of step 11: everything that a second cluster needs and git does not hold
   - "Confirmed by today's tables" is a lower limit of the true share: a gene that ClinPGx has
     not curated is not wrong by that fact. A check of each listed gene against its cited
     publication by a judge would give the true share; it is not done.
+
+## Step 14. Which text parts of a publication must be read? (2026-11-29, no model call, not committed with step 13)
+
+- **Why:** the user asked how the number of reading calls can go down, and proposed to split a
+  paper and always keep the abstract, the results and the conclusion.
+- **Two facts of the code that this step found:**
+  - The reading prompt holds the question ("question-blind" in an earlier chat answer was the
+    wrong word). The reading is not selective (every part is read) and not strict (49% and 42%
+    of the candidate genes of slices 2016 and 2019 come from publications that the judge puts
+    off the outcome of the question; 30 and 91 claims come from a publication on another drug).
+  - When a PMC full text exists, the reader reads its body (the 12 best parts by the finding
+    score of `_digest_prepare`) and its tables, and **not the abstract**.
+- **Where the queries come from:** question and reasoning stages: the model chooses groups of 2
+  to 3 terms from the question and the table rows (`combo_query_chain`); entity stages: the
+  model names the entities, a rule pairs each with drug and outcome; discovery lane: a fixed
+  template and the fixed word score, no model. On slice 2016 the gold publication was retrieved
+  for 46 items, for 43 of them by the lane only; the other stages take 12 of the 36 reading
+  places.
+- **Measurement (`tools/step14_reading_budget/reading_policies.py <run file>`):** the text
+  parts of every publication that a stored run read are formed again as the reading step forms
+  them. Per policy: the reading calls, and for how many gold items (gold publication read) the
+  kept text holds the gene symbol. This is an upper limit for a reader, not what a model finds.
+  The call counts of this offline count are higher than those of the runs (281 against 224 per
+  question on slice 2016), so compare the policies with each other.
+
+  | reading policy | calls per question: slice 2016, 2019, 2022 | gold items whose kept text holds the gene (of 41, 32, 52) |
+  |---|---|---|
+  | now: best 12 body parts + 6 table parts, no abstract | 281, 281, 230 | 13, 27, 46 |
+  | abstract only | 36, 36, 32 | 12, 19, 45 |
+  | abstract + tables | 93, 96, 72 | 12, 27, 46 |
+  | abstract + best 3 body parts + tables | 147, 150, 119 | 12, 27, 46 |
+  | abstract + best 6 body parts + tables | 202, 204, 166 | 13, 27, 46 |
+  | abstract + results and conclusion sections + tables (the user's idea) | 183, 184, 142 | 13, 27, 46 |
+
+  Section headings: 54% to 60% of the body text stands under headings that are none of the
+  standard names (sub-headings of the results), 4% to 7% under a heading with "result".
+- **Reading:** the abstract and the tables hold the gold gene for every item for which the
+  present policy holds it, less one item on slice 2016, at about a third of the calls. The
+  body parts between them add one item at six parts. The user's rule keeps everything and
+  saves about 35% of the calls; a rule by section name is weak because most results text has
+  no standard heading. Not measured: what a model extracts under each policy, and the effect
+  on the genes that are not gold.
+- **Proposal (not built):** read in two stages. Stage 1: the abstract of every publication,
+  with the question, and the same call says if the publication is on the drug and the outcome
+  (it replaces the separate judge). Stage 2: only for publications that pass, the ranked table
+  parts and at most one or two body parts. Give all reading places to the ranked lane.

@@ -241,3 +241,100 @@ Not in the archive, to be made again on the new cluster:
    and one question holds 11 to 19 of them.
 5. Short checks first (offline replays, counts on stored runs); a long run only when the
    state of the system is sure.
+
+## 9. Next experiments (for the next computation environment)
+
+In this order. Each one names its question, what to run, and what result decides the next
+step. Write the rule of a test before its run (section 8), and score every comparison with a
+text-answer system with `--same-space`.
+
+### 9.0 Set-up check (first day)
+
+- **Question:** does the pipeline run on the new cluster as it ran on Nibi?
+- **Run:** unpack the transfer archive (section 7.1); build the environment and the model
+  store; run the four offline tests; run one question of slice 2019 end to end
+  (`H2_SET=custom`, `first_n=1` in the stage, or a copy of the question file with one line).
+- **Check:** NCBI is reachable from the compute node (the job script says so in its first
+  lines); the answer row has `read_counts`, `gene_ledger` and `candidate_trace`.
+- **If the compute nodes have no internet:** only replays, scoring and PaperQA2 on stored
+  publications can run there. Decide then between a hosted model called from a node with
+  internet and a pre-fetched search.
+
+### 9.1 Finish the open comparisons (completes steps 11 and 12)
+
+- **Question:** does "level under equal conditions" hold on slices 2019 and 2022 too?
+- **Run:** our system with the wide lane on slice 2022 (if jobs 29015118 and 29063220 on Nibi
+  did not finish, run it again; it is a new search either way); PaperQA2 on the publications
+  of each run with `ret:known:110x36` and `eq:known:110x36`; scores with `--same-space`
+  (commands: `results/holdout/README.md`, section "After the unseen test").
+- **Decides:** the slice 2019 lead (24 against 11 to 14 items at the default budget) is real
+  or an effect of the budget.
+
+### 9.2 Choice of the model (before any redesign)
+
+- **Question:** which model reads best for its cost, and does it already know the gold?
+- **Candidates:** the local Qwen2.5-14B as the reference; a hosted Claude Haiku 5.5; DeepSeek
+  flash; Qwen3.8-flash (prices and sources: chat record of 2026-11-29; one complete
+  experiment costs about 73 million input and 8 million output tokens, under about 16 dollars
+  on any of the three).
+- **Run:** (a) the reading benchmark for each (`BENCH_STAGE=readbench`,
+  `dataset/reading_bench/`, a few hundred calls); (b) the model alone on the three slices
+  (`H2_CONDS=llmonly`) as the leak check: Qwen2.5-14B names 1 of 56 gold items of slice 2016.
+- **Decides:** one model with a fixed version name, thinking switched off, for everything
+  after this point. A model that names many gold items alone cannot be used for the hold-out.
+- **Code:** DeepSeek and Qwen take the present client with a new address, key and model name;
+  Claude needs the Anthropic client in `AMG_RAG_System.__init__`. PaperQA2 goes through
+  LiteLLM and still needs a local embedding model.
+
+### 9.3 Reading in two stages (the proposal of step 14)
+
+- **Question:** can the reading calls go from about 230 to 280 per question to under 100
+  with the same gold items and less noise?
+- **Change (behind switches, default = now):**
+  1. the abstract of every publication is read, also when a full text exists;
+  2. the same call says if the publication is on the drug and the outcome of the question
+     (it replaces the separate judge), and the reader records genes for that drug and outcome
+     only;
+  3. only a publication that passes gets a second stage: its ranked table parts and at most
+     one or two body parts;
+  4. all reading places go to the ranked lane (no model-chosen queries in a discovery run).
+- **Run, short first:** `tools/step14_reading_budget/reading_policies.py` for the text-level
+  limit (done: abstract + tables keeps 12, 27, 46 gold items against 13, 27, 46 now);
+  then the reading benchmark; then the three slices end to end.
+- **Measures:** reading calls per question; gold items; confirmed share in one gene space;
+  share of candidates off the question (49% and 42% now); PaperQA2 at the balanced budget
+  with the same model beside it.
+
+### 9.4 A judge for the genes that the tables do not confirm (O20)
+
+- **Question:** what is the true share of correct genes in each list? "Confirmed by today's
+  tables" is a lower limit for both systems.
+- **Run:** for every listed gene without a row in today's tables, a judge reads the cited
+  publication and says: association of this gene with this drug and this outcome reported /
+  other outcome or other drug / no association / gene not in the text. The judge is a model
+  other than the reader, plus a manual sample to check the judge.
+- **Decides:** if our longer list is worse per gene or only less curated.
+
+### 9.5 Re-score the earlier records in one gene space (O21, no GPU)
+
+- `eval_temporal_holdout.py ... --same-space` on `v2_*`, `v4_*`, `v5_*`, `v6_*`; the same
+  correction in `eval_pgxqa.gene_set` for the first setup. Then mark the changed numbers in
+  `results/benchmarks.md` and `docs/HOLDOUT_PLAN.md`.
+
+### 9.6 The ceiling: text that no reader gets
+
+- **Fact:** for 49 of the 170 gold items no abstract and no open full text holds the gene (28
+  of 56 on slice 2016; 18 of them are one publication).
+- **Options to test by a count first (no model):** supplement tables of PMC articles; other
+  full-text sources (Europe PMC, open copies found by DOI); gene annotations of PubTator 3 for
+  the same publications. Count how many of the 49 items each source reaches before any build.
+
+### 9.7 New gold and the claim (O19, O22; the user's decision)
+
+- All three slices are development data. A claim needs associations that ClinPGx curated
+  after the download of 2026-07-05.
+- **Before the run, freeze and write down:** the system (model, reading policy, list rule), the
+  PaperQA2 settings (budget, known genes), the scorer (`--same-space`), the rules of the test.
+- **Then decide the claim of the paper.** With the record of today it can be: the temporal
+  hold-out benchmark, the measured losses of a reading system, the search fix, and the method
+  facts of section 8. It cannot be an advantage over PaperQA2.
