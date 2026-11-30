@@ -111,6 +111,10 @@ def main():
                          "order) instead of the m most confident new ledger genes (docs/HOLDOUT_PLAN.md 12)")
     ap.add_argument("--ci", type=int, default=5000, metavar="B")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--same-space", action="store_true",
+                    help="our lists hold only genes of the vocabulary, as the scan of the PaperQA2 text does "
+                         "(eval_temporal_holdout.py --same-space)")
+    ap.add_argument("--symbols", default="", metavar="FILE", help="more symbols for the vocabulary (open gene space)")
     args = ap.parse_args()
 
     items = {it["id"]: it for it in E.load(args.questions)}
@@ -128,6 +132,9 @@ def main():
                 if t == "Gene":
                     vocab.add(n.strip().upper())
     vocab |= {g.upper() for it in items.values() for x in it["bench_gold"] for g in x["genes"]}
+    if args.symbols:
+        vocab |= E.more_symbols(args.symbols)
+    E.SAME_SPACE = args.same_space
     gold_of = {q: {g.upper() for x in it["bench_gold"] for g in x["genes"]} for q, it in items.items()}
 
     data = {}                                           # system -> qid -> [new genes]
@@ -135,7 +142,8 @@ def main():
     for spec in args.systems:
         name, path = spec.split("=", 1)
         recs = {r["id"]: r for r in E.load(path) if r.get("generated_answer")}
-        data[name] = {q: new_genes(recs[q], items[q]["bench_drug"], old_kb, new_kb, gold_of[q])
+        data[name] = {q: [r for r in new_genes(recs[q], items[q]["bench_drug"], old_kb, new_kb, gold_of[q])
+                          if not args.same_space or r["gene"] in vocab]
                       for q in items if q in recs}
         answer[name] = {}
         for q, rows in data[name].items():

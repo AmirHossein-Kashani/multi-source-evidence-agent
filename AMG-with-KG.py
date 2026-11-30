@@ -77,6 +77,11 @@ try:
     import candidate_rule
 except Exception as _e:
     candidate_rule = None
+# Local order of the discovery lane's hits (docs/IDEAS_FROM_LITERATURE.md, candidate C1).
+try:
+    import lane_rank
+except Exception as _e:
+    lane_rank = None
 try:
     from graph_paths import ClinPGxGraph, propose_for_question
 except Exception as _e:
@@ -405,6 +410,31 @@ class PubMedSearcher:
         if self.after:
             self.new_lane.update(pmids)
         return self.fetch_by_pmids(pmids)
+
+    def search_after_ids(self, query: str, max_results: int = 2000, sort: str = "pub_date") -> List[str]:
+        """PMIDs of one search restricted to publications after the date of the tables, with a
+        sort that is the same in every call (default: by date). The whole hit set up to
+        max_results, for a local order (AMG_DISCOVERY_WIDE): PubMed's relevance order of the
+        same hits changes from call to call."""
+        term = f'({query}) AND ("{self.after}"[dp] : "3000"[dp])' if self.after else query
+        ck = ("after_ids", term, max_results, sort)
+        if ck not in self._search_cache:
+            try:
+                params = {"db": "pubmed", "term": term, "retmode": "xml", "retmax": max_results,
+                          "sort": sort}
+                root = ET.fromstring(self._get(f"{self.base_url}/esearch.fcgi", params).text)
+                self._search_cache[ck] = [e.text for e in root.findall(".//Id") if e.text]
+            except Exception as e:
+                print(f"PubMed esearch error (wide discovery lane): {e}")
+                return []
+        return list(self._search_cache[ck])
+
+    def fetch_many(self, pmids: List[str], chunk: int = 150) -> List[dict]:
+        """fetch_by_pmids for a long list, in chunks (one request holds the IDs in its URL)."""
+        out: List[dict] = []
+        for i in range(0, len(pmids), chunk):
+            out.extend(self.fetch_by_pmids(pmids[i:i + chunk]))
+        return out
 
     def search(self, query: str, max_results: int = 3) -> List[str]:
         """Legacy contract: PMID-tagged abstract strings."""
@@ -935,6 +965,14 @@ class AMG_RAG_System:
         self.discovery_lane = os.environ.get("AMG_DISCOVERY_LANE", "").strip().upper()
         self.discovery_n = int(os.environ.get("AMG_DISCOVERY_N", "30"))
         self.discovery_read_max = max(int(os.environ.get("AMG_DISCOVERY_READ_MAX", "0") or 0), 0)
+        #   AMG_DISCOVERY_WIDE=N          the lane takes every hit of its queries (up to N each,
+        #                                 stable sort by date) and orders them locally with
+        #                                 lane_rank.word_score; the best AMG_DISCOVERY_N are the
+        #                                 lane's publications. No judge call for lane B. By
+        #                                 default (0) the lane takes PubMed's first
+        #                                 AMG_DISCOVERY_N by relevance, an order that changes
+        #                                 from call to call (docs/IDEAS_FROM_LITERATURE.md, C1).
+        self.discovery_wide = max(int(os.environ.get("AMG_DISCOVERY_WIDE", "0") or 0), 0)
         #   AMG_FINDING_KIND=1            the evidence kind of a claim follows the finding: a gene
         #                                 result with a variant (rs number, star or HLA allele) is
         #                                 germline evidence, whatever kind the publication as a
@@ -3654,6 +3692,32 @@ class AMG_RAG_System:
         stats = {"drug": drug, "outcome": outcome, "A": 0, "B": 0, "B_kept": 0}
         self.discovery_stats = stats
         if not drug or not hasattr(self.pubmed, "search_after_detailed"):
+            return
+        if self.discovery_wide > 0 and lane_rank is not None:
+            # AMG_DISCOVERY_WIDE: the whole hit sets, a local order, no judge call
+            ids_a = (self.pubmed.search_after_ids(f"{drug} {outcome} {self.GENETICS_WORDS}",
+                                                  self.discovery_wide)
+                     if "A" in self.discovery_lane and outcome else [])
+            in_a = set(ids_a)
+            ids_b = ([p for p in self.pubmed.search_after_ids(
+                          f"{drug} {self.GENETICS_WORDS} {self.SAFETY_WORDS}", self.discovery_wide)
+                      if p not in in_a] if "B" in self.discovery_lane else [])
+            ranked = lane_rank.rank_hits(drug, outcome, self.pubmed.fetch_many(ids_a + ids_b))
+            kept = ranked[:self.discovery_n]
+            for i, d in enumerate(kept):
+                d["via"], d["qrank"] = ("discovery:A" if d["pmid"] in in_a else "discovery:B"), i
+            if getattr(self.pubmed, "after", ""):
+                self.pubmed.new_lane.update(d["pmid"] for d in kept)
+            stats.update(A=len(ids_a), B=len(ids_b), wide=self.discovery_wide, kept=len(kept),
+                         B_kept=sum(d["via"] == "discovery:B" for d in kept),
+                         scores=[d["lane_score"] for d in kept])
+            self.combo_stats.append({"stage": "discovery", "requested_arity": 3, "used_arity": 3,
+                                     "terms": [drug, outcome, "genetics words", "safety words"],
+                                     "backoffs": 0, "hits": len(ids_a) + len(ids_b)})
+            self._log_evidence("discovery", f"discovery lane {self.discovery_lane} (wide): {drug} | {outcome}",
+                               kept)
+            print(f"[discovery] {drug} | {outcome}: A {stats['A']} hit(s), B {stats['B']} new hit(s); "
+                  f"the best {len(kept)} by word score kept ({stats['B_kept']} from B)")
             return
         hits_a: List[dict] = []
         if "A" in self.discovery_lane and outcome:

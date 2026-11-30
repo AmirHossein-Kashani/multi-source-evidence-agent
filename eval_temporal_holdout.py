@@ -71,12 +71,26 @@ def gene_pattern(g):
     return re.compile(r"(?<![A-Za-z0-9])" + re.escape(g) + r"(?![A-Za-z0-9])")
 
 
+# --same-space (docs/EXPERIMENT_LOG.md step 13): a symbol of the structured fields counts only when
+# the vocabulary holds it, as a symbol of the text does. Without it a system with a candidate list
+# is charged for every symbol of the list, also for one that no table names and that can thus never
+# be confirmed, while a system that answers in text (PaperQA2) is charged for vocabulary genes only.
+SAME_SPACE = False
+
+
+def more_symbols(path):
+    """Symbols of a file, one per line (e.g. the approved HGNC symbols): an open gene space."""
+    return {l.strip().upper() for l in open(path, encoding="utf-8") if l.strip() and not l.startswith("#")}
+
+
 def named_genes(rec, vocab):
     """(symbols in the structured fields, symbols in fields or text) -- eval_pgxqa.gene_set."""
     fields = {re.sub(r"\*.*$", "", g.strip().upper())
               for g in (rec.get("risk_genes") or []) + (rec.get("candidate_genes") or [])
               if isinstance(g, str) and g.strip()}
     fields = {t for f in fields for t in _SYM.findall(f)} | {f for f in fields if f in vocab}
+    if SAME_SPACE:
+        fields = {f for f in fields if f in vocab}
     text = {t for t in _SYM.findall(rec.get("generated_answer") or "") if t in vocab}
     return fields, fields | text
 
@@ -126,7 +140,14 @@ def main():
     ap.add_argument("--cost", action="store_true")
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--k-sweep", type=int, nargs="*", default=[], metavar="K")
+    ap.add_argument("--same-space", action="store_true",
+                    help="count a symbol of risk_genes / candidate_genes only when the vocabulary holds it "
+                         "(the rule for the symbols of the text)")
+    ap.add_argument("--symbols", default="", metavar="FILE",
+                    help="more symbols for the vocabulary, one per line (approved HGNC symbols = open gene space)")
     args = ap.parse_args()
+    global SAME_SPACE
+    SAME_SPACE = args.same_space
 
     items = {it["id"]: it for it in load(args.questions)}
     try:
@@ -143,6 +164,8 @@ def main():
                 if t == "Gene":
                     vocab.add(n.strip().upper())
     vocab |= {g.upper() for it in items.values() for x in it["bench_gold"] for g in x["genes"]}
+    if args.symbols:
+        vocab |= more_symbols(args.symbols)
 
     systems = {}
     for spec in args.systems:

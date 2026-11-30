@@ -1,0 +1,261 @@
+diff --git a/AMG-with-KG.py b/AMG-with-KG.py
+index cc5334c..219d3e4 100644
+--- a/AMG-with-KG.py
++++ b/AMG-with-KG.py
+@@ -77,6 +77,11 @@ try:
+     import candidate_rule
+ except Exception as _e:
+     candidate_rule = None
++# Local order of the discovery lane's hits (docs/IDEAS_FROM_LITERATURE.md, candidate C1).
++try:
++    import lane_rank
++except Exception as _e:
++    lane_rank = None
+ try:
+     from graph_paths import ClinPGxGraph, propose_for_question
+ except Exception as _e:
+@@ -406,6 +411,31 @@ class PubMedSearcher:
+             self.new_lane.update(pmids)
+         return self.fetch_by_pmids(pmids)
+ 
++    def search_after_ids(self, query: str, max_results: int = 2000, sort: str = "pub_date") -> List[str]:
++        """PMIDs of one search restricted to publications after the date of the tables, with a
++        sort that is the same in every call (default: by date). The whole hit set up to
++        max_results, for a local order (AMG_DISCOVERY_WIDE): PubMed's relevance order of the
++        same hits changes from call to call."""
++        term = f'({query}) AND ("{self.after}"[dp] : "3000"[dp])' if self.after else query
++        ck = ("after_ids", term, max_results, sort)
++        if ck not in self._search_cache:
++            try:
++                params = {"db": "pubmed", "term": term, "retmode": "xml", "retmax": max_results,
++                          "sort": sort}
++                root = ET.fromstring(self._get(f"{self.base_url}/esearch.fcgi", params).text)
++                self._search_cache[ck] = [e.text for e in root.findall(".//Id") if e.text]
++            except Exception as e:
++                print(f"PubMed esearch error (wide discovery lane): {e}")
++                return []
++        return list(self._search_cache[ck])
++
++    def fetch_many(self, pmids: List[str], chunk: int = 150) -> List[dict]:
++        """fetch_by_pmids for a long list, in chunks (one request holds the IDs in its URL)."""
++        out: List[dict] = []
++        for i in range(0, len(pmids), chunk):
++            out.extend(self.fetch_by_pmids(pmids[i:i + chunk]))
++        return out
++
+     def search(self, query: str, max_results: int = 3) -> List[str]:
+         """Legacy contract: PMID-tagged abstract strings."""
+         return [d["text"] for d in self.search_detailed(query, max_results)]
+@@ -935,6 +965,14 @@ class AMG_RAG_System:
+         self.discovery_lane = os.environ.get("AMG_DISCOVERY_LANE", "").strip().upper()
+         self.discovery_n = int(os.environ.get("AMG_DISCOVERY_N", "30"))
+         self.discovery_read_max = max(int(os.environ.get("AMG_DISCOVERY_READ_MAX", "0") or 0), 0)
++        #   AMG_DISCOVERY_WIDE=N          the lane takes every hit of its queries (up to N each,
++        #                                 stable sort by date) and orders them locally with
++        #                                 lane_rank.word_score; the best AMG_DISCOVERY_N are the
++        #                                 lane's publications. No judge call for lane B. By
++        #                                 default (0) the lane takes PubMed's first
++        #                                 AMG_DISCOVERY_N by relevance, an order that changes
++        #                                 from call to call (docs/IDEAS_FROM_LITERATURE.md, C1).
++        self.discovery_wide = max(int(os.environ.get("AMG_DISCOVERY_WIDE", "0") or 0), 0)
+         #   AMG_FINDING_KIND=1            the evidence kind of a claim follows the finding: a gene
+         #                                 result with a variant (rs number, star or HLA allele) is
+         #                                 germline evidence, whatever kind the publication as a
+@@ -3655,6 +3693,32 @@ class AMG_RAG_System:
+         self.discovery_stats = stats
+         if not drug or not hasattr(self.pubmed, "search_after_detailed"):
+             return
++        if self.discovery_wide > 0 and lane_rank is not None:
++            # AMG_DISCOVERY_WIDE: the whole hit sets, a local order, no judge call
++            ids_a = (self.pubmed.search_after_ids(f"{drug} {outcome} {self.GENETICS_WORDS}",
++                                                  self.discovery_wide)
++                     if "A" in self.discovery_lane and outcome else [])
++            in_a = set(ids_a)
++            ids_b = ([p for p in self.pubmed.search_after_ids(
++                          f"{drug} {self.GENETICS_WORDS} {self.SAFETY_WORDS}", self.discovery_wide)
++                      if p not in in_a] if "B" in self.discovery_lane else [])
++            ranked = lane_rank.rank_hits(drug, outcome, self.pubmed.fetch_many(ids_a + ids_b))
++            kept = ranked[:self.discovery_n]
++            for i, d in enumerate(kept):
++                d["via"], d["qrank"] = ("discovery:A" if d["pmid"] in in_a else "discovery:B"), i
++            if getattr(self.pubmed, "after", ""):
++                self.pubmed.new_lane.update(d["pmid"] for d in kept)
++            stats.update(A=len(ids_a), B=len(ids_b), wide=self.discovery_wide, kept=len(kept),
++                         B_kept=sum(d["via"] == "discovery:B" for d in kept),
++                         scores=[d["lane_score"] for d in kept])
++            self.combo_stats.append({"stage": "discovery", "requested_arity": 3, "used_arity": 3,
++                                     "terms": [drug, outcome, "genetics words", "safety words"],
++                                     "backoffs": 0, "hits": len(ids_a) + len(ids_b)})
++            self._log_evidence("discovery", f"discovery lane {self.discovery_lane} (wide): {drug} | {outcome}",
++                               kept)
++            print(f"[discovery] {drug} | {outcome}: A {stats['A']} hit(s), B {stats['B']} new hit(s); "
++                  f"the best {len(kept)} by word score kept ({stats['B_kept']} from B)")
++            return
+         hits_a: List[dict] = []
+         if "A" in self.discovery_lane and outcome:
+             term = f"{drug} {outcome} {self.GENETICS_WORDS}"
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 290b3af..85cd0d1 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -106,6 +106,7 @@ Everything is behind env vars read in `__init__`; with none set, phase 13 reprod
+   - Reading benchmark (reading step alone, same publications for every reader): `make_reading_bench.py` builds the pairs from run files (`dataset/reading_bench/dev.jsonl` excludes every publication that a test run retrieved; `test.jsonl`), `BENCH_STAGE=readbench` (`RB_SET=dev|test`, `RB_OUT`, `RB_READERS=v1+tables+prompt+v2`) runs `run_reading_bench.py`, `eval_reading_bench.py v1=<f> v2=<f> --pairs <pairs> --ci 5000 --ref v1 --items` scores, `eval_reading_loss.py --bench <pairs> v2=<f>` says where the missed points are. Results in `results/holdout/reading_bench/`. Offline test: `tests/test_reader_v2.py`.
+   - Answer step, second candidate rule (`docs/HOLDOUT_PLAN.md` section 12; default = the first rule, the K most confident candidates): `AMG_CANDIDATE_RULE=question` (`candidate_rule.py`, no model call) keeps the ledger candidates that have a supporting publication on the outcome of the question, drops the ones the ledger rates very low, and lists main findings (gene in title or abstract) first; `AMG_OUTCOME_MATCH=model` lets the model judge the outcome match (one call per ten publications; default `words` = shared outcome words, which fails on synonyms). The result gains `candidate_trace`. `replay_answer_step.py` applies the rule to a stored run file (no search, no reading, so the run-to-run variation of the search cannot enter); `BENCH_STAGE=outcomematch` (`judge_outcome_match.py`, a MIG slice, minutes) writes the model's judgements for stored runs; `bash score_answer_step.bash dev|test <folder> [judgements.json]` replays the four stored runs of a slice and scores them (`eval_temporal_holdout.py` now also gives intervals for the confirmed share; `eval_ledger_ranking.py --answer-order` takes the answer's list for the equal-length view). Offline test: `tests/test_candidate_rule.py`.
+   - Search for new genes and refined answer rule (`docs/HOLDOUT_PLAN.md` section 13; all off by default): `AMG_DISCOVERY_LANE=A|AB` with `AMG_DISCOVERY_N` (30) adds queries without a known gene, after `AMG_PUBMED_AFTER` (A = drug + outcome + genetics words; B = drug + genetics words + safety words, kept only when the outcome judge accepts title and abstract); their publications are logged at stage `discovery` and read first. `AMG_OUTCOME_MATCH=model2` gives the judge the abstract (five publications per call) and stores the judgements in `candidate_trace.judged`; `AMG_CANDIDATE_AFTER=<last day of the tables>`, `AMG_CANDIDATE_MAIN=1` and `AMG_CANDIDATE_LEAD=N` are the date, main-finding and leading-finding conditions of the list (leading = main finding or one of the first N genes of an on-question reading record). `AMG_DISCOVERY_READ_MAX=N` reads at most N of the lane's publications before the ones of the other stages (without it the lane fills the reading queue of a drug with much literature), and `AMG_DIGEST_TITLE_ONLY=1` reads a publication without abstract and full text from its title. Article and reading records hold `first_date`; a reading record of the second reader holds `findings_no_direction` (gene results that the filter of `_digest_finish` drops). `holdout2` conditions `disc` (single pass with the lane, `H2_READ`=36, `H2_LANE`, `H2_LANE_READ`, `H2_TITLE_ONLY`, `H2_RULE_AFTER`, `H2_RULE_MAIN`, `H2_RULE_LEAD`) and `llmonly`; `H2_SET=custom` with `H2_DIR` and `H2_CUT` runs any slice (slice 2016 = `dataset/ADR_DataSet_2016/`, the unseen test). `replay_answer_step.py --judged trace --after <date> --main --lead N` compares the list conditions on one run without a model; `bash score_disc.bash <slice folder> <last day of the tables> <run folder> [name=<file> ...]` does the replays and writes `scores.md`, `funnel.md` (`eval_discovery.py`) and, when the folder holds `paperqa_eq_disc.jsonl` / `paperqa_ret_disc.jsonl`, `equal_list.md`; `extbase/make_date_questions.py <run folder> <date>` writes `questions_date.jsonl` for PaperQA2 with the date in its question (`EQ_QUESTIONS`, `EQ_SUFFIX=_date`, or a fourth field `date` in an `EQ_RUNS` entry: `v6_test:disc:eq:date`). `score_disc.bash` takes `REF=<row>` (reference of the paired differences), `K=<n>` (list length of the replays) and `K2=<n>` (a second list length); `merge_rerun.py <first> <second> <out>` replaces the rows of a run by the rows of a re-run of some questions. For a run with `AMG_DIGEST_TITLE_ONLY=1`, build the PaperQA2 corpora with `extbase/build_equal_corpus.py --titles` (a publication without abstract and full text gets a file with its title). The unseen test (slice 2016, frozen configuration of plan 13.7) is in `results/holdout/v7_2016/`, its result in plan 13.8; PubMed's relevance order is not stable from call to call, so compare settings inside one run (replays), not between runs. Two runs that search PubMed must not run at the same time: there is no NCBI key, and one run with three shards is at the request limit. A job over 3 hours waits days on Nibi; submit 3-hour jobs with `--dependency=afterany` follow-ups (runs resume).
++  - After the unseen test (`docs/IDEAS_FROM_LITERATURE.md`: literature search of 2026-11-29, measurements M1 to M5, candidates C1 to C9; `docs/EXPERIMENT_LOG.md` step 11; all three slices are development data from here on): `AMG_DISCOVERY_WIDE=N` (`H2_LANE_WIDE=N`) makes the lane take every hit of its queries (stable sort by date, up to N each) and order them with `lane_rank.word_score` (six yes/no features of title and abstract, fixed before the first count; do not tune them on the slices), the best `AMG_DISCOVERY_N` are the lane's publications and lane B needs no judge call. `combine_readers.py --ours <run> --second <PaperQA2 file> --out <file> [--mode tiered|agree]` makes the list in two levels of agreement with a second reader (no model call; folders `results/holdout/v8_agree_<slice>/`). Runs with the wide lane: `results/holdout/v9_wide_<slice>/`.
+   - `docs/EXPERIMENT_LOG.md` is the step-by-step record of the hold-out work (one entry per step: question, change, jobs, folders, result, decision); add an entry for every new step.
+ - The PGxQA refusal metric has two rules: PGxQA's own ("unknown"/"unable") and an extended one; "insufficient" was deliberately excluded from the extended rule because phase-15 answers use it about other genes. PGxQA's drug→genes gold is CPIC-actionable, narrower than ClinPGx associations.
+ 
+diff --git a/docs/EXPERIMENT_LOG.md b/docs/EXPERIMENT_LOG.md
+index ab280a8..ef4cba1 100644
+--- a/docs/EXPERIMENT_LOG.md
++++ b/docs/EXPERIMENT_LOG.md
+@@ -36,6 +36,7 @@ folders `v6_*`, `v6b_*` and `v7_2016`, with the plan, this log and the achieveme
+ | 8 | 11-27 | Where are the items lost now? | In the search: the gold publication is found for 33% to 47% of the items. |
+ | 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Development: 19 to 21 of 45 items with 75% to 77% confirmed (slice 2019) and 36 to 39 of 68 with 49% to 50% (slice 2022); earlier system 16 to 22 items with 20% to 44%. PaperQA2 on the same publications: 10 to 12 and 24 to 36 items. Ahead of PaperQA2 on items on slice 2019, not separated on slice 2022. PubMed's relevance order found to be unstable. |
+ | 10 | 11-27 to 11-28 | Unseen test on slice 2016 with rules written before the run | 10 of 56 items with 39% confirmed; earlier system 9 with 25%; PaperQA2 3 to 6 with 43% to 69%. No advantage over PaperQA2 by the rules; behind on the confirmed share when PaperQA2 has the date. The list conditions hold on unseen questions. |
++| 11 | 11-29 | After the negative result: a literature search, candidate ideas, and the two best ones (levels of agreement of two readers; full hit lists with a local order) | See step 11. All three slices are development data now. |
+ 
+ ## Step 1. First design (2026-11-17)
+ 
+@@ -323,3 +324,81 @@ folders `v6_*`, `v6b_*` and `v7_2016`, with the plan, this log and the achieveme
+   the unstable relevance order of PubMed. What does not stand: an advantage over PaperQA2.
+ - **Records:** plan 13.8, `results/holdout/README.md`, `docs/ACHIEVEMENTS_v1.5.md` (B10, A8,
+   L7, N13; open O18 a stable search, O19 new gold for a further test).
++
++## Step 11. Literature search, candidates, and the two best candidates (2026-11-29)
++
++- **Why:** the unseen test showed no advantage over PaperQA2 (step 10). The user asked for a
++  complete literature search and ideas, then for the candidates to be saved and the two best
++  ones to be built and run.
++- **Status of every number in this step:** all three slices have been seen, so these are
++  development results. A claim needs new gold (`docs/IDEAS_FROM_LITERATURE.md`, E3).
++- **Literature search:** five searches in parallel (curation and pharmacogenomic text mining;
++  retrieval for scientific question answering; reliable extraction; knowledge graphs for
++  discovery; learning from curation history and evaluation). Candidates, references and the
++  status of the references: `docs/IDEAS_FROM_LITERATURE.md`.
++- **Measurements on our data, no model call (same file, M1 to M5):**
++  - 49 of 170 gold items cannot be read from abstract or PMC text (slice 2016: 28 of 56).
++  - The GWAS Catalog holds the gold gene for 2 of these 49: dropped as a source.
++  - The hit set of a PubMed query is stable; only the relevance order moves.
++  - Genes that both our list and PaperQA2 name are confirmed in 76% of cases, genes of our
++    list alone in 43%, genes of PaperQA2 alone in 18%.
++  - The curated graph does not rank new genes (56% against 58%).
++- **Candidate C2, two readers and levels of agreement** (`combine_readers.py`, no model call;
++  folders `results/holdout/v8_agree_2016/`, `v8_agree_2019/`, `v8_agree_2022/` with
++  `tiered.jsonl`, `agree.jsonl`, `scores.md`, `equal_list.md`). First reader: our frozen list.
++  Second reader: the answer of PaperQA2 on the publications read, date in the question. A gene
++  of our list is level 1 when the answer of the second reader names it.
++
++  | slice | level-1 list: items, genes, confirmed | PaperQA2 (the second reader) | our list |
++  |---|---|---|---|
++  | 2019 | 14, 48, 81% | 12, 35, 86% | 21, 84, 77% |
++  | 2022 | 23, 63, 48% | 24, 56, 55% | 39, 102, 49% |
++  | 2016 | 8, 39, 64% | 6, 29, 69% | 10, 79, 39% |
++
++  The level-1 list is not separated from PaperQA2 on any slice (every interval holds zero);
++  the scorer also counts the genes in the text of our model, which is why its share is below
++  the 76% of the count on list genes. The list in two levels has the same genes as our list;
++  at equal list length it gains two to three correct genes on slice 2019 and nothing on the two
++  other slices (slice 2022 stays behind PaperQA2 on the publications read: -0.07 [-0.15,
++  -0.02]). **Reading:** agreement is a true signal, and its use here is a label of confidence
++  for our list. It gives no advantage over PaperQA2, because level 1 is nearly the answer of
++  PaperQA2 itself (PaperQA2 names only 17 genes that our list does not hold).
++- **Candidate C1, the full hit list of each lane query with a local order** (no model call for
++  the test; new module `lane_rank.py`, switch `AMG_DISCOVERY_WIDE=N`, job switch
++  `H2_LANE_WIDE=N`; offline test `tests/test_candidate_rule.py` part 4).
++  - Premise checked: three lane queries, three calls each with `sort=relevance` and 500
++    results: the same set of IDs every time, another order every time; `sort=pub_date` gave the
++    same order twice. The sets are small (49, 63 and 70 hits).
++  - Ceiling: the full hit sets of the two lane queries, as the stored runs formed them, were
++    fetched for all 74 questions (13,634 distinct publications; median 222 per question,
++    maximum 2,708). They hold the gold publication for 147 of 170 items (slice 2016: 47 of 56;
++    2019: 33 of 46; 2022: 67 of 68). The runs retrieved it for 95 items through the lane and
++    read it for 94 (16, 26, 52).
++  - Local order: six yes/no features of title and abstract, one point each (drug in the title,
++    an outcome word in the title, a genetics word in the title, a named variant, an association
++    statistic, drug and outcome word in the abstract). The rule was written before the first
++    count and was not changed after it.
++
++    | order of the full list | gold items with their publication among the first 12 | first 24 | first 36 |
++    |---|---|---|---|
++    | as in the runs (first 30 by PubMed relevance, lane B judged; publications read) | | 94 | |
++    | by date, no ranking | 48 | 58 | 67 |
++    | BM25 with a fixed query | 72 | 123 | 129 |
++    | word score, ties by date | 116 | 139 | 144 |
++    | ceiling (anywhere in the full list) | 147 | 147 | 147 |
++
++    By slice, word score, first 24: 42 of 56 (2016), 32 of 46 (2019), 65 of 68 (2022).
++  - **Reading:** the gold publications were in the hit lists of our own queries; "the first 30
++    in PubMed's order" lost them. A fixed word score on the whole list puts the gold
++    publication among the first 24 for 139 items in place of 94, with no model call and the
++    same result in every run.
++  - In the system the lane now takes every hit (up to `AMG_DISCOVERY_WIDE` per query, sort by
++    date), orders them with the word score and keeps the best `AMG_DISCOVERY_N`; lane B needs
++    no judge call. The system's score equals the score of the offline test on 3,523 compared
++    publications.
++  - **Jobs submitted 2026-11-29 05:20:** the frozen configuration of plan 13.7 plus
++    `H2_LANE_WIDE=2000` on slice 2016 (29015116, `results/holdout/v9_wide_2016/`), then slice
++    2019 (29015117, `v9_wide_2019/`), then slice 2022 (29015118, `v9_wide_2022/`), one after
++    the other because of the NCBI limit. A short CPU job (29015119) scores the MedCPT
++    cross-encoder as a second order for the same test. (Results to be filled.)
++
+diff --git a/run_bench_alliance.bash b/run_bench_alliance.bash
+index 6ee66a5..db9035b 100644
+--- a/run_bench_alliance.bash
++++ b/run_bench_alliance.bash
+@@ -335,6 +335,8 @@ case "$STAGE" in
+                      # gene-anchored search (0 = all). H2_TITLE_ONLY=1: a publication without
+                      # an abstract is read from its title. H2_FINDING_KIND=1: a gene result
+                      # with a variant is germline evidence whatever the kind of the publication.
++                     # H2_LANE_WIDE=N: the lane takes every hit of its queries (up to N,
++                     # stable sort) and orders them locally by a word score (lane_rank.py).
+                      ( phase13_env; common
+                        export AMG_DIGEST_MAX_PAPERS="${H2_READ:-36}"
+                        export AMG_DISCOVERY_LANE="${H2_LANE:-AB}" AMG_DISCOVERY_N="${H2_LANE_N:-30}"
+@@ -345,6 +347,7 @@ case "$STAGE" in
+                        [ "${H2_LANE_READ:-0}" = "0" ] || export AMG_DISCOVERY_READ_MAX="$H2_LANE_READ"
+                        [ "${H2_TITLE_ONLY:-0}" != "1" ] || export AMG_DIGEST_TITLE_ONLY=1
+                        [ "${H2_FINDING_KIND:-0}" != "1" ] || export AMG_FINDING_KIND=1
++                       [ "${H2_LANE_WIDE:-0}" = "0" ] || export AMG_DISCOVERY_WIDE="$H2_LANE_WIDE"
+                        run_cond disc "$k" ) ;;
+         *) echo "unknown condition $1" ;;
+       esac
+diff --git a/tests/test_candidate_rule.py b/tests/test_candidate_rule.py
+index dde9903..1519f56 100644
+--- a/tests/test_candidate_rule.py
++++ b/tests/test_candidate_rule.py
+@@ -231,11 +231,32 @@ assert rec79["genes_supported"] == ["HLA-DRB1"], rec79["genes_supported"]
+ s7.pubmed._article_cache["78"] = {"pmid": "78", "title": "[Digoxin].", "abstract": "", "pub_types": ["Review"]}
+ assert s7._digest_prepare(Q, {"pmid": "78", "title": "[Digoxin].", "ref": "PMID:78"}) is None      # a title of fewer than four words says nothing
+ s7.digest_title_only = False
++# AMG_DISCOVERY_WIDE: every hit of the lane queries, a local order by word score, no judge call
++import lane_rank
++assert lane_rank.word_score("aspirin", "peptic ulcer disease", "EYA1 polymorphism rs123 and peptic ulcer in aspirin users",
++                            "Odds ratio 2.1 (95% CI 1.2-3.5) for aspirin ulcer.") == 6
++assert lane_rank.word_score("aspirin", "peptic ulcer disease", "EYA1 rs123 and peptic ulcer in aspirin users",
++                            "Odds ratio 2.1 (95% CI 1.2-3.5) for aspirin ulcer.") == 5     # no genetics word in the title
++assert lane_rank.word_score("aspirin", "peptic ulcer disease", "A review of statins", "No drug here.") == 0
++s7.discovery_wide, s7.evidence_log, s7.combo_stats = 100, [], []
++wide = {"21": ("A review of analgesics", "Nothing specific."),
++        "22": ("CYP2C9 genotype and peptic ulcer bleeding in aspirin users", "Aspirin users with CYP2C9*3 had more ulcer bleeding (odds ratio 2.0, p < 0.01)."),
++        "23": ("Aspirin pharmacogenetics", "Genetic variants and aspirin safety; peptic ulcer was not studied in detail."),
++        "24": ("Aspirin toxicity and polymorphisms of UGT1A6", "Ulcer disease was more frequent in carriers of rs2070959 (p = 0.03).")}
++s7.pubmed.search_after_ids = lambda term, n, sort="pub_date": (["21", "22"] if "peptic ulcer disease" in term else ["22", "23", "24"])
++s7.pubmed.fetch_many = lambda ids, chunk=150: [{"source": "PubMed", "ref": f"PMID:{i}", "pmid": i, "title": wide[i][0], "abstract": wide[i][1], "text": wide[i][0]} for i in ids]
++s7.llm = FakeLLM("should not be called")
++s7._discovery_search(Q)
++log_w = [(e["ref"], e["via"], e["qrank"]) for e in s7.evidence_log]
++assert log_w == [("PMID:22", "discovery:A", 0), ("PMID:24", "discovery:B", 1), ("PMID:23", "discovery:B", 2)], log_w   # N = 3: the review of lane A is out
++assert s7.llm.prompts == [] and s7.discovery_stats["A"] == 2 and s7.discovery_stats["B"] == 2 and s7.discovery_stats["B_kept"] == 2
++assert s7.discovery_stats["scores"] == [6, 5, 3], s7.discovery_stats["scores"]
++s7.discovery_wide = 0
+ for k_ in ("AMG_DISCOVERY_LANE", "AMG_DISCOVERY_N", "AMG_PUBMED_AFTER"):
+     os.environ.pop(k_)
+ s8 = system("")
+ assert s8.discovery_lane == "" and s8.candidate_after == "" and not s8.candidate_main        # defaults: off
+-assert s8.candidate_lead == 0 and s8.discovery_read_max == 0 and not s8.digest_title_only
++assert s8.candidate_lead == 0 and s8.discovery_read_max == 0 and not s8.digest_title_only and s8.discovery_wide == 0
+ import xml.etree.ElementTree as ET
+ art = ET.fromstring("<PubmedArticle><MedlineCitation><Article><Journal><JournalIssue><PubDate><Year>2023</Year><Month>Feb</Month></PubDate></JournalIssue></Journal><ArticleDate><Year>2022</Year><Month>11</Month><Day>30</Day></ArticleDate></Article></MedlineCitation><PubmedData><History><PubMedPubDate PubStatus='entrez'><Year>2022</Year><Month>12</Month><Day>2</Day></PubMedPubDate></History></PubmedData></PubmedArticle>")
+ assert amg.PubMedSearcher._first_public_date(art) == "2022-11-30"

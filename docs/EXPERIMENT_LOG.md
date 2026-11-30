@@ -21,6 +21,10 @@ Raw result rows (`*.jsonl` in the run folders) are not in git. A copy of all run
 the project space: `~/projects/def-ester/kashi77/AMG-RAG_holdout_results_20261126.tar.gz`
 (steps 1 to 7) and `AMG-RAG_holdout_results_section13_20261128.tar.gz` (steps 9 and 10: the
 folders `v6_*`, `v6b_*` and `v7_2016`, with the plan, this log and the achievements file).
+`AMG-RAG_transfer_20261129.tar.gz` (same place) holds every run folder with its result rows,
+the full-text cache, the cut tables of the three slices and the data of the one-off analyses
+of step 11: everything that a second cluster needs and git does not hold
+(`docs/PROJECT_STATE.md`).
 
 ## Overview
 
@@ -36,6 +40,9 @@ folders `v6_*`, `v6b_*` and `v7_2016`, with the plan, this log and the achieveme
 | 8 | 11-27 | Where are the items lost now? | In the search: the gold publication is found for 33% to 47% of the items. |
 | 9 | 11-27 | A search lane for new genes, a judge with the abstract, conditions of the list | Development: 19 to 21 of 45 items with 75% to 77% confirmed (slice 2019) and 36 to 39 of 68 with 49% to 50% (slice 2022); earlier system 16 to 22 items with 20% to 44%. PaperQA2 on the same publications: 10 to 12 and 24 to 36 items. Ahead of PaperQA2 on items on slice 2019, not separated on slice 2022. PubMed's relevance order found to be unstable. |
 | 10 | 11-27 to 11-28 | Unseen test on slice 2016 with rules written before the run | 10 of 56 items with 39% confirmed; earlier system 9 with 25%; PaperQA2 3 to 6 with 43% to 69%. No advantage over PaperQA2 by the rules; behind on the confirmed share when PaperQA2 has the date. The list conditions hold on unseen questions. |
+| 11 | 11-29 | After the negative result: a literature search, candidate ideas, and the two best ones (levels of agreement of two readers; full hit lists with a local order) | Agreement levels: no advantage. Full hit lists with a fixed word score: the gold publication is read for 41 items in place of 16 (slice 2016) and 32 in place of 26 (slice 2019); listed items 14 against 10 of 56 and 24 against 21 of 45, not separated. All three slices are development data now. |
+| 12 | 11-29 | Is the access of PaperQA2 the same as ours? | No extra access for PaperQA2. It ran at its default budget (10 chunks, 5 sources) against our 224 reading calls and did not know the old tables. With a balanced budget and the genes of the old tables in its question it names 16 of 56 items on slice 2016, ours 14. |
+| 13 | 11-29 | The whole list of new genes of the ledger; one gene space for both systems | The scorer charged our list for symbols outside the ClinPGx vocabulary and PaperQA2 not: in one gene space no confirmed-share difference is separated on any slice (56% against 57% to 58% on slice 2016). The whole ledger holds 25 of 56 and 30 of 45 gold items at about 30% confirmed; its value is the order of the first five genes. |
 
 ## Step 1. First design (2026-11-17)
 
@@ -323,3 +330,357 @@ folders `v6_*`, `v6b_*` and `v7_2016`, with the plan, this log and the achieveme
   the unstable relevance order of PubMed. What does not stand: an advantage over PaperQA2.
 - **Records:** plan 13.8, `results/holdout/README.md`, `docs/ACHIEVEMENTS_v1.5.md` (B10, A8,
   L7, N13; open O18 a stable search, O19 new gold for a further test).
+
+## Step 11. Literature search, candidates, and the two best candidates (2026-11-29)
+
+- **Why:** the unseen test showed no advantage over PaperQA2 (step 10). The user asked for a
+  complete literature search and ideas, then for the candidates to be saved and the two best
+  ones to be built and run.
+- **Status of every number in this step:** all three slices have been seen, so these are
+  development results. A claim needs new gold (`docs/IDEAS_FROM_LITERATURE.md`, E3).
+- **Literature search:** five searches in parallel (curation and pharmacogenomic text mining;
+  retrieval for scientific question answering; reliable extraction; knowledge graphs for
+  discovery; learning from curation history and evaluation). Candidates, references and the
+  status of the references: `docs/IDEAS_FROM_LITERATURE.md`.
+- **Measurements on our data, no model call (same file, M1 to M5):**
+  - 49 of 170 gold items cannot be read from abstract or PMC text (slice 2016: 28 of 56).
+  - The GWAS Catalog holds the gold gene for 2 of these 49: dropped as a source.
+  - The hit set of a PubMed query is stable; only the relevance order moves.
+  - Genes that both our list and PaperQA2 name are confirmed in 76% of cases, genes of our
+    list alone in 43%, genes of PaperQA2 alone in 18%.
+  - The curated graph does not rank new genes (56% against 58%).
+- **Candidate C2, two readers and levels of agreement** (`combine_readers.py`, no model call;
+  folders `results/holdout/v8_agree_2016/`, `v8_agree_2019/`, `v8_agree_2022/` with
+  `tiered.jsonl`, `agree.jsonl`, `scores.md`, `equal_list.md`). First reader: our frozen list.
+  Second reader: the answer of PaperQA2 on the publications read, date in the question. A gene
+  of our list is level 1 when the answer of the second reader names it.
+
+  | slice | level-1 list: items, genes, confirmed | PaperQA2 (the second reader) | our list |
+  |---|---|---|---|
+  | 2019 | 14, 48, 81% | 12, 35, 86% | 21, 84, 77% |
+  | 2022 | 23, 63, 48% | 24, 56, 55% | 39, 102, 49% |
+  | 2016 | 8, 39, 64% | 6, 29, 69% | 10, 79, 39% |
+
+  The level-1 list is not separated from PaperQA2 on any slice (every interval holds zero);
+  the scorer also counts the genes in the text of our model, which is why its share is below
+  the 76% of the count on list genes. The list in two levels has the same genes as our list;
+  at equal list length it gains two to three correct genes on slice 2019 and nothing on the two
+  other slices (slice 2022 stays behind PaperQA2 on the publications read: -0.07 [-0.15,
+  -0.02]). **Reading:** agreement is a true signal, and its use here is a label of confidence
+  for our list. It gives no advantage over PaperQA2, because level 1 is nearly the answer of
+  PaperQA2 itself (PaperQA2 names only 17 genes that our list does not hold).
+- **Candidate C1, the full hit list of each lane query with a local order** (no model call for
+  the test; new module `lane_rank.py`, switch `AMG_DISCOVERY_WIDE=N`, job switch
+  `H2_LANE_WIDE=N`; offline test `tests/test_candidate_rule.py` part 4).
+  - Premise checked: three lane queries, three calls each with `sort=relevance` and 500
+    results: the same set of IDs every time, another order every time; `sort=pub_date` gave the
+    same order twice. The sets are small (49, 63 and 70 hits).
+  - Ceiling: the full hit sets of the two lane queries, as the stored runs formed them, were
+    fetched for all 74 questions (13,634 distinct publications; median 222 per question,
+    maximum 2,708). They hold the gold publication for 147 of 170 items (slice 2016: 47 of 56;
+    2019: 33 of 46; 2022: 67 of 68). The runs retrieved it for 95 items through the lane and
+    read it for 94 (16, 26, 52).
+  - Local order: six yes/no features of title and abstract, one point each (drug in the title,
+    an outcome word in the title, a genetics word in the title, a named variant, an association
+    statistic, drug and outcome word in the abstract). The rule was written before the first
+    count and was not changed after it.
+
+    | order of the full list | gold items with their publication among the first 12 | first 24 | first 36 |
+    |---|---|---|---|
+    | as in the runs (first 30 by PubMed relevance, lane B judged; publications read) | | 94 | |
+    | by date, no ranking | 48 | 58 | 67 |
+    | BM25 with a fixed query | 72 | 123 | 129 |
+    | word score, ties by date | 116 | 139 | 144 |
+    | ceiling (anywhere in the full list) | 147 | 147 | 147 |
+
+    By slice, word score, first 24: 42 of 56 (2016), 32 of 46 (2019), 65 of 68 (2022).
+  - **Reading:** the gold publications were in the hit lists of our own queries; "the first 30
+    in PubMed's order" lost them. A fixed word score on the whole list puts the gold
+    publication among the first 24 for 139 items in place of 94, with no model call and the
+    same result in every run.
+  - In the system the lane now takes every hit (up to `AMG_DISCOVERY_WIDE` per query, sort by
+    date), orders them with the word score and keeps the best `AMG_DISCOVERY_N`; lane B needs
+    no judge call. The system's score equals the score of the offline test on 3,523 compared
+    publications.
+  - **Jobs submitted 2026-11-29 05:20:** the frozen configuration of plan 13.7 plus
+    `H2_LANE_WIDE=2000` on slice 2016 (29015116, `results/holdout/v9_wide_2016/`), then slice
+    2019 (29015117, `v9_wide_2019/`), then slice 2022 (29015118, `v9_wide_2022/`), one after
+    the other because of the NCBI limit. A short CPU job scores the MedCPT cross-encoder as a
+    second order for the same test (29015119 failed in 2 s: its script was in the `/tmp` of the
+    login node, which a compute node cannot see; the files went to
+    `/scratch/kashi77/ext_baselines/lane_rank/` and the job ran again as 29015127, 22 minutes).
+  - **MedCPT against the word score** (`rank_eval.py` in that folder; 24,489 pairs scored;
+    gold items with their publication among the first N of the full list):
+
+    | order of the full list | first 12 | first 24 | first 36 | first 60 |
+    |---|---|---|---|---|
+    | word score, ties by date (the rule in the system) | 116 | 139 | 144 | 146 |
+    | MedCPT cross-encoder | 120 | 137 | 139 | 145 |
+    | BM25 with a fixed query | 72 | 123 | 129 | 141 |
+    | word score, ties by MedCPT | 136 | 142 | 146 | 146 |
+
+    The six fixed features are level with a trained biomedical cross-encoder at the 24 reading
+    places of the lane. The cross-encoder as the tie-break adds at 12 places (136 against 116).
+    It is not in the system: it would be a choice made on the three slices.
+  - **Slice 2016 with the wide lane (job 29015116, 1 h 41 min, no failed question, 9 HTTP 429
+    answers of NCBI, all passed at the next try; `results/holdout/v9_wide_2016/`):**
+
+    | run | gold publication retrieved | read | gene in ledger | candidate | on question | items listed | genes beyond the old tables | confirmed |
+    |---|---|---|---|---|---|---|---|---|
+    | first run (`v7_2016/disc.jsonl`) | 18 | 16 | 18 | 15 | 13 | 10 of 56 | 79 | 39% |
+    | wide lane (`v9_wide_2016/disc.jsonl`) | 46 | 41 | 25 | 21 | 19 | 14 of 56 | 122 | 39% |
+
+    Paired difference of item recall, first run against the wide lane: -0.07 [-0.25, +0.02],
+    not separated. The lane formed 108 hits per question with query A and 398 new ones with
+    query B (first run: 23 and 24 through the first 30 of each).
+  - **Reading of the slice 2016 run:** the search loss is closed (gold publication read for 41
+    items in place of 16; the offline count gave 42). The next limit is the text: for 28 of the
+    56 items the gene is neither in the abstract nor in an open full text (M1), and 18 of them
+    are one publication (PMID 28715540, capecitabine and hand-foot syndrome, no PMC text; the
+    run read it and its ledger holds one of the 19 genes). The funnel crossed with M1:
+
+    | gold items of slice 2016 | all | publication not retrieved | retrieved, not read | read, gene not in ledger | in ledger, not listed | listed |
+    |---|---|---|---|---|---|---|
+    | a text holds the gene (abstract or PMC) | 28 | 9 | 5 | 0 | 3 | 11 |
+    | no text holds the gene | 28 | 0 | 0 | 21 | 4 | 3 |
+
+    For the 14 items whose text holds the gene and whose publication was read, the gene is in
+    the ledger every time: the reading step loses nothing here. The losses that stay for the
+    28 items in reach are search (9; 6 of them one publication, PMID 28750087, that the lane
+    queries do not hit), the 24 reading places of the lane (5) and the list (3). The 7 items in
+    the ledger without a text of the gold publication come from other publications.
+  - **PaperQA2 on the publications of the slice 2016 run with the wide lane (job 29019172,
+    corpora built with `--tables --titles`: 544 publications read, 1,009 retrieved):**
+
+    | system | items of 56 | genes beyond the old tables | confirmed | item recall minus ours | confirmed share minus ours |
+    |---|---|---|---|---|---|
+    | ours (`disc`) | 14 | 122 | 39% | | |
+    | PaperQA2, publications read | 5 | 37 | 51% | -0.16 [-0.36, -0.07] | +0.12 [-0.12, +0.28] |
+    | PaperQA2, publications retrieved | 8 | 44 | 57% | -0.11 [-0.27, -0.01] | +0.17 [-0.02, +0.30] |
+    | PaperQA2, read, date in the question | 8 | 39 | 64% | -0.11 [-0.27, -0.01] | +0.25 [+0.02, +0.43] |
+    | PaperQA2, retrieved, date in the question | 9 | 60 | 67% | -0.09 [-0.24, +0.02] | +0.27 [+0.03, +0.43] |
+
+    Equal list length (`equal_list.md`): our first m genes against the m genes of PaperQA2 give
+    51% against 51% (7 against 5 gold), 57% against 57% (9, 8), 65% against 64% (8, 8) and 52%
+    against 67% (9, 9); no interval is separated from zero. **Reading:** the better search
+    lifts both systems (PaperQA2 was at 3 to 6 items on the first run). The picture of plan
+    13.8 stays: our list is longer, holds more gold items and has a lower confirmed share; at
+    equal list length the two are level.
+  - **Slice 2019 with the wide lane (job 29015117, 1 h 52 min, no failed question, one HTTP 429;
+    `results/holdout/v9_wide_2019/`):**
+
+    | run | gold publication retrieved | read | gene in ledger | candidate | on question | items listed | genes beyond the old tables | confirmed |
+    |---|---|---|---|---|---|---|---|---|
+    | first run, frozen list (`v6_dev/disc_after_lead_k20.jsonl`) | 27 | 26 | 27 | 22 | 22 | 21 of 45 | 84 | 77% |
+    | wide lane (`v9_wide_2019/disc.jsonl`) | 32 | 32 | 30 | 26 | 26 | 24 of 45 | 93 | 69% |
+
+    Paired differences, first run against the wide lane: item recall -0.07 [-0.17, +0.00],
+    confirmed share +0.09 [-0.02, +0.20]; not separated. PaperQA2 on these publications: job
+    29027210.
+  - **Queue, 2026-11-29 19:00:** the slice 2022 job (29015118, limit 3:00) had waited since
+    10:38 with an estimated start on 2026-11-30 23:57; 1,932 jobs of 221 users waited for a
+    full H100 (100 ran), and our share of the group's recent GPU use was near 100% (level
+    fair-share of the user 0.14). Its limit was lowered to 1:45 (the place in the queue stays)
+    and job 29063220 (`--dependency=afterany:29015118`, 2:00, same settings) continues the run.
+
+
+## Step 12. Is the access of PaperQA2 the same as ours? (2026-11-29)
+
+- **Why:** the user asked for a second check of the comparison with PaperQA2: does one of the
+  two systems get something that the other does not get (another knowledge base, another
+  amount of search)?
+- **How:** the code and the stored settings of both runs were read
+  (`extbase/run_paperqa_baseline.py`, `extbase/build_equal_corpus.py`, `run_extbase_alliance.bash`,
+  `<run folder>/*.settings.env`, the installed PaperQA2 2026.8.12), and the stored rows were
+  counted per question (no model call). Numbers below: slice 2016 with the wide lane
+  (`v9_wide_2016/`); the first run (`v7_2016/`) and slice 2022 (`v6_test/`) give the same picture.
+- **The same for both:**
+  - The model (qwen2.5:14b on the local Ollama server, temperature 0) and the question text.
+    The gold fields of a question file do not reach either system (`reference` is empty).
+  - The publications: PaperQA2 has one index per question. Scope `eq` holds the publications
+    in which our reading step found text (29 per question, a part of the 36 we read); scope
+    `ret` holds every publication our run retrieved (54 per question). The two bracket what we
+    read.
+  - The text of a publication: title, abstract, the cached PMC full text and its tables (and
+    the title alone where our run read the title alone). PaperQA2 has the whole full text; our
+    reader takes at most 12 parts of 2,400 characters and 6 table parts per publication.
+  - No search outside: PaperQA2 searches its own local index only (`use_doc_details=False`, a
+    manifest per question; the job log holds no call to another server).
+  - The scorer: the same scan of the answer text for gene symbols for both systems.
+- **Not the same:**
+
+  | | ours | PaperQA2 (as run until now) | who has more |
+  |---|---|---|---|
+  | search in PubMed | 21 queries per question and the full hit lists of the lane | none; it gets the publications that our search found | ours does the search, PaperQA2 gets its result |
+  | text that the model reads per question | 36 publications, 224 reading calls (up to 538,000 characters) | 10 chunks of 5,000 characters, from 6 publications (about 8% of its corpus of 599,000 characters) | ours, about 10 times |
+  | what the answer is made from | the ledger of all reading records, a list of up to 20 genes | at most 5 summaries, about 200 words (3 publications cited) | ours |
+  | model time per question | about 16 minutes on a third of an H100 | 17 to 35 seconds | ours |
+  | the old tables (the knowledge base) | yes: queries with known genes, the list leaves out the genes of the tables | no; with `_date` one sentence with the date | ours |
+  | outcome judge | one call per five publications | none | ours |
+  | publications in reach | 36 read | 54 with scope `ret` | PaperQA2 (scope `ret` only) |
+  | text of one publication | at most 12 parts and 6 table parts | all of it | PaperQA2 |
+
+  `evidence_k=10` and `answer_max_sources=5` are the defaults of PaperQA2, so until now the
+  comparison was "PaperQA2 at its default budget on our publications", not "equal reading".
+  No record said so before this step.
+- **What the limit does to PaperQA2 (slice 2016, wide lane):** its corpus holds the gold
+  publication for 41 (`eq`) and 46 (`ret`) of the 56 items; its ten chunks hold it for 6 to 8
+  items. On slice 2022 the ten chunks hold it for 45 of 68 items (few publications carry many
+  items there). 33% to 49% of the genes that PaperQA2 names are genes that the old tables
+  already hold for the drug (ours: 30%).
+- **Reading:** PaperQA2 has no access that we do not have. The imbalance goes the other way:
+  our system reads about ten times more text, answers from all of it and knows the old tables.
+  The earlier results "ahead on items, behind on confirmed share, level at equal list length"
+  were measured against a baseline with a tenth of the reading budget.
+- **Change (all defaults = the earlier runs):** `extbase/run_paperqa_baseline.py` takes
+  `PAPERQA_EVIDENCE_K`, `PAPERQA_MAX_SOURCES`, `PAPERQA_SEARCH_COUNT`, `PAPERQA_ANSWER_LENGTH`,
+  `PAPERQA_CONCURRENCY`, `PAPERQA_TIMEOUT`, `PAPERQA_NUM_CTX` and stores `contexts` and
+  `agent_status` per row. An `EQ_RUNS` entry takes a fourth field `known` (questions with the
+  date sentence and the genes that the old tables hold for the drug:
+  `extbase/make_date_questions.py <run folder> <date> --known <slice folder>`, file
+  `questions_known.jsonl`, tag `_known`) and a fifth field `<K>x<S>` (K chunks get a summary
+  call, the answer may use S of them, tag `_k<K>`; every publication of the index can enter,
+  answer length "about 400 words", one hour per question).
+- **Balanced budget:** 110 chunks of 5,000 characters are the 538,000 characters that our
+  reader gets per question; 36 summaries for the answer are our 36 publications.
+- **Jobs submitted 2026-11-29 (slice 2016, publications of `v9_wide_2016`):**
+  - 29031394: `ret:known` (the genes of the old tables, default budget) and `ret:date:110x36`
+    (balanced budget).
+  - 29031395: `ret:known:110x36` and `eq:known:110x36` (both changes).
+  - Files: `results/holdout/v9_wide_2016/paperqa_ret_disc_known.jsonl`,
+    `paperqa_ret_disc_date_k110.jsonl`, `paperqa_ret_disc_known_k110.jsonl`,
+    `paperqa_eq_disc_known_k110.jsonl`.
+- **Health of these runs:** 19 answers per file, none empty; 92 to 108 seconds per question at
+  the balanced budget (limit 3,600); 61 to 64 summaries kept per question (median). Every row
+  says `agent_status=fail`: the last call of the fixed pipeline (the model selects the
+  "complete" tool, `paperqa/agents/main.py` line 246) raises with this model, after the
+  evidence step and the answer step have run. The earlier jobs show the same traceback once
+  per question, so it is not new and the answers are whole.
+- **Result, slice 2016, publications of the run with the wide lane**
+  (`v9_wide_2016/scores_balanced.md`, `equal_list_balanced.md`; differences to our run):
+
+  | system | items of 56 | genes beyond the old tables | confirmed | item recall minus ours | confirmed share minus ours |
+  |---|---|---|---|---|---|
+  | ours (`disc`) | 14 | 122 | 39% | | |
+  | PaperQA2 `ret`, date, default budget | 9 | 60 | 67% | -0.09 [-0.26, +0.02] | +0.27 [+0.03, +0.43] |
+  | PaperQA2 `ret`, known genes, default budget | 7 | 50 | 70% | -0.12 [-0.31, -0.02] | +0.31 [+0.01, +0.48] |
+  | PaperQA2 `ret`, date, balanced budget | 11 | 45 | 76% | -0.05 [-0.22, +0.07] | +0.36 [+0.12, +0.58] |
+  | PaperQA2 `ret`, known genes, balanced budget | 16 | 77 | 58% | +0.04 [-0.17, +0.27] | +0.19 [-0.04, +0.43] |
+  | PaperQA2 `eq`, known genes, balanced budget | 9 | 56 | 57% | -0.09 [-0.25, +0.00] | +0.18 [+0.06, +0.29] |
+
+  Equal list length (our first m genes against the m genes of PaperQA2): 55% against 70%,
+  58% against 76%, 48% against 58% (13 against 16 gold), 53% against 57%; no interval is
+  separated from zero.
+- **Reading:** each change alone does little (the known genes at the default budget: 7 items;
+  the balanced budget with the date sentence: 11). The two together bring PaperQA2 on the
+  retrieved publications to 16 items with 77 genes at 58%, against our 14 items with 122
+  genes at 39%. With equal access our lead on gold items on slice 2016 is gone and PaperQA2
+  stays the more exact system. On the publications of scope `eq` (a part of what we read,
+  chosen by our reader) it has 9 items at 57%.
+- **Slice 2019 with the wide lane, PaperQA2 at its default budget (job 29027210):**
+
+  | system | items of 45 | genes beyond the old tables | confirmed | item recall minus ours | confirmed share minus ours |
+  |---|---|---|---|---|---|
+  | ours (`v9_wide_2019/disc.jsonl`) | 24 | 93 | 69% | | |
+  | PaperQA2 `eq` | 14 | 43 | 79% | -0.22 [-0.41, -0.08] | +0.10 [-0.08, +0.25] |
+  | PaperQA2 `ret` | 11 | 40 | 72% | -0.29 [-0.50, -0.12] | +0.04 [-0.23, +0.30] |
+  | PaperQA2 `eq`, date | 12 | 48 | 62% | -0.27 [-0.47, -0.12] | -0.06 [-0.27, +0.14] |
+  | PaperQA2 `ret`, date | 13 | 50 | 68% | -0.24 [-0.44, -0.10] | -0.01 [-0.25, +0.23] |
+
+  Equal list length with the date: 77% against 62% (15 against 12 gold) and 87% against 68%
+  (18 against 13); not separated. This is the default budget; the balanced run on slice 2019
+  is job 29062625 (`ret:known:110x36`, `eq:known:110x36`). (Result to be filled.)
+
+## Step 13. The whole list of new genes, and one gene space for both systems (2026-11-29)
+
+- **Why:** the user saw that our system can give many more genes per question than its answer
+  lists, and asked for an evaluation of them.
+- **What the ledger holds (runs with the wide lane):** the answer lists at most 20 genes, and
+  the list conditions keep 4 to 6 per question. The evidence ledger of the same run holds 37
+  genes per question that the old tables do not hold for the drug (slice 2016: 706, slice
+  2019: 702), 19 per question when only genes of the ClinPGx vocabulary count.
+- **New script `eval_full_list.py` (no model call):** one fixed order of all new genes of a
+  question (tier 1 = the list of the answer; tier 2 = the other candidates with a supporting
+  publication on the outcome, from the replay with no condition and no cut,
+  `replay_answer_step.py --judged trace --k 1000` -> `disc_plain_all.jsonl`; tier 3 = every
+  other new gene of the ledger, most confident first), scored per tier and per depth; a
+  control without reading (`--mention`: every new gene whose symbol stands in the text of a
+  publication of the question, most publications first); PaperQA2 answers as points.
+  Output: `<run folder>/full_list.md`, `full_list.jsonl` (one line per gene).
+- **A defect of the scorer, found in this step:** `eval_temporal_holdout.named_genes` counts a
+  symbol of the answer text only when the ClinPGx vocabulary holds it (2,504 symbols), but it
+  counts every symbol of `candidate_genes`. A symbol outside the vocabulary can never be
+  "confirmed by today's tables". PaperQA2 answers in text, so the scorer did not see the
+  genes outside the vocabulary that it names (TTPA in 22 answers, STARD9, UBAP2, FGF21,
+  TNFSF4, ...), while it charged our list for each one (31 of the 113 listed genes on slice
+  2016). Every earlier "confirmed share" of ours against PaperQA2 has this bias against us;
+  the gold items are not touched (every gold gene is in the vocabulary).
+- **Change (default = the earlier scoring):** `--same-space` in `eval_temporal_holdout.py`,
+  `eval_ledger_ranking.py` and `eval_full_list.py` counts a symbol of the structured fields
+  only when the vocabulary holds it; `--symbols <file>` adds symbols to the vocabulary. Two
+  gene spaces, the same for both systems:
+  - *tables*: the ClinPGx vocabulary (a gene that a table of today names at all);
+  - *open*: every approved HGNC symbol (`/scratch/kashi77/ext_baselines/hgnc/`, downloaded
+    2026-11-29, 44,655 symbols in the token form of the scan; HR, TG, SCD, PNP and NRM taken
+    out after a look at their sentences: hazard ratio, DNA-TG, sudden cardiac death,
+    peripheral neuropathy, non-relapse mortality).
+  Files: `<run folder>/scores_same_space_tables.md`, `scores_same_space_open.md`.
+- **Result 1, confirmed share in one gene space (differences: PaperQA2 minus ours):**
+
+  | run | system | items | tables space: genes, confirmed | difference | open space: genes, confirmed | difference |
+  |---|---|---|---|---|---|---|
+  | slice 2016, wide lane | ours | 14/56 | 84, 56% | | 114, 41% | |
+  | | PaperQA2 `ret`, date | 9 | 60, 67% | +0.11 [-0.09, +0.23] | 64, 62% | +0.21 [-0.00, +0.37] |
+  | | PaperQA2 `ret`, date, balanced budget | 11 | 45, 76% | +0.20 [-0.01, +0.40] | 52, 65% | +0.24 [-0.00, +0.47] |
+  | | PaperQA2 `ret`, known genes, balanced budget | 16 | 77, 58% | +0.02 [-0.14, +0.20] | 93, 48% | +0.07 [-0.14, +0.32] |
+  | | PaperQA2 `eq`, known genes, balanced budget | 9 | 56, 57% | +0.01 [-0.12, +0.14] | 72, 44% | +0.03 [-0.09, +0.16] |
+  | slice 2019, wide lane | ours | 24/45 | 76, 82% | | 88, 70% | |
+  | | PaperQA2 `eq` | 14 | 43, 79% | -0.03 [-0.19, +0.11] | 46, 74% | +0.03 [-0.11, +0.15] |
+  | | PaperQA2 `ret`, date | 13 | 50, 68% | -0.14 [-0.36, +0.09] | 59, 58% | -0.13 [-0.33, +0.06] |
+  | slice 2016, first run (the unseen test, plan 13.8) | ours | 10/56 | 51, 55% | | 73, 38% | |
+  | | PaperQA2 `eq`, date | 6 | 29, 69% | +0.14 [-0.09, +0.26] | 38, 53% | +0.14 [-0.12, +0.35] |
+  | | PaperQA2 `ret`, date | 5 | 33, 64% | +0.09 [-0.12, +0.27] | 42, 50% | +0.12 [-0.13, +0.41] |
+
+  **Correction of plan 13.8 and of step 10:** "behind PaperQA2 with the date on confirmed
+  share (39% against 64% to 69%, -0.30 [-0.44, -0.04])" came from the two gene spaces. In one
+  gene space no difference of confirmed share is separated from zero on any slice. This is an
+  analysis after the test; the frozen rules of plan 13.5 were written with the old scorer.
+- **Result 2, the whole list by depth (tables space; `full_list.md`):**
+
+  | slice | part of the list | new genes | confirmed | gold items |
+  |---|---|---|---|---|
+  | 2016 | tier 1, the list of the answer | 82 | 57% [35%, 76%] | 14/56 |
+  | | tier 2, other candidates on the outcome | 25 | 32% | 3 |
+  | | tier 3, every other new gene | 252 | 22% [15%, 30%] | 8 |
+  | | all | 359 | 31% [21%, 42%] (111 genes) | 25/56 |
+  | 2019 | tier 1 | 76 | 82% [68%, 92%] | 24/45 |
+  | | tier 2 | 32 | 19% | 2 |
+  | | tier 3 | 255 | 15% [10%, 20%] | 4 |
+  | | all | 363 | 29% [21%, 37%] (106 genes) | 30/45 |
+
+  | depth (first k per question) | slice 2016: genes, confirmed, gold | control without reading, publications read | slice 2019: genes, confirmed, gold | control |
+  |---|---|---|---|---|
+  | 5 | 92, 42%, 14 | 95, 28%, 9 | 108, 51%, 25 | 110, 30%, 9 |
+  | 10 | 178, 35%, 17 | 190, 24%, 14 | 204, 39%, 26 | 220, 27%, 16 |
+  | 20 | 288, 35%, 20 | 378, 24%, 19 | 301, 33%, 26 | 436, 21%, 26 |
+  | 30 | 338, 32%, 23 | 539, 21%, 23 | 344, 30%, 29 | 632, 17%, 29 |
+  | all | 359, 31%, 25 | 1,082, 13%, 24 | 363, 29%, 30 | 1,191, 12%, 35 |
+
+- **Result 3, are the genes real and in their source (all symbols, no model):** 99% to 100% of
+  the genes of the answer's list are approved HGNC symbols, and the symbol stands in the text
+  of a publication that the ledger cites for it for 96% (slice 2016) and 100% (slice 2019).
+  Tier 3 holds 21% to 27% names that are not approved symbols (HLA, CYP1A, COX-2, TNFA, MDR1).
+- **Reading:**
+  - The whole ledger holds more correct genes than the answer: 25 against 14 gold items on
+    slice 2016, 30 against 24 on slice 2019, and 111 and 106 genes that today's tables confirm
+    against 47 and 62. The price is the share: from 57% and 82% in the answer's list to 31% and
+    29% over the whole list.
+  - The order is the value. The first five genes hold 14 of the 25 gold items that the whole
+    list holds on slice 2016 and 25 of 30 on slice 2019. A control that only counts gene names
+    in the same publications needs 10 to 20 genes per question for the same gold items, and
+    its confirmed share is 24% to 30% where ours is 35% to 51%.
+  - Length alone has no value: the control reaches the same number of gold items at depth 30,
+    and more on slice 2019 (35 against 30), with three times the genes.
+  - "Confirmed by today's tables" is a lower limit of the true share: a gene that ClinPGx has
+    not curated is not wrong by that fact. A check of each listed gene against its cited
+    publication by a judge would give the true share; it is not done.

@@ -1,0 +1,44 @@
+{
+ "cutoff": "2016-12-31",
+ "source_tables": "ClinPGx download of 2026-07-05",
+ "gold_until": "2019-12-31",
+ "relationships": {
+  "rows": 127778,
+  "kept_dated": 78142,
+  "kept_without_pmid": 5430,
+  "kept_with_pmid_list_cut": 16100,
+  "removed_all_pmids_later": 44206,
+  "gene_drug_pairs_removed": 3554
+ },
+ "clinicalVariants": {
+  "rows": 5190,
+  "kept": 1610,
+  "removed_created_later": 3580,
+  "kept_undated": 0
+ },
+ "funnel": {
+  "toxicity annotations from later papers": 1604,
+  "skipped: paper after --gold-until": 1831,
+  "... significant and associated": 624,
+  "gene dropped: pair already in the old relationships table (or not 'associated')": 193,
+  "annotations that yield a hold-out item": 62,
+  "dropped: no specific adverse reaction named": 75,
+  "dropped: combination, regimen or drug class": 255,
+  "dropped: drug absent from the old tables": 40,
+  "eligible questions": 19,
+  "gold items in eligible questions": 56
+ },
+ "questions": {
+  "sampled": 19,
+  "seed": 0,
+  "gold_items": 56,
+  "distinct_drugs": 14,
+  "gold_papers": 22
+ },
+ "limits": [
+  "Association labels and evidence levels of kept rows are those of the 2026 download",
+  "rows deleted by ClinPGx since the cut-off are absent",
+  "rows without PMIDs cannot be dated and are kept",
+  "relationships rows are dated by publication, summary annotations by curation"
+ ]
+}

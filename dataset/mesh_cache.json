@@ -267,8 +267,10 @@
  "abacavir hypersensitivity reactions (hsr)": null,
  "abacavir-induced hypersensitivity syndrome (ahs)": null,
  "abc-hsr (abacavir hypersensitivity reaction)": null,
+ "abcb4 inhibition": null,
  "abiraterone": null,
  "absolute neutrophil count (anc)": null,
+ "absolute neutrophil count (anc) monitoring outcomes during c": null,
  "abstinence at eot and 6-month": null,
  "abstinence rates": null,
  "ac-dili": null,
@@ -457,6 +459,8 @@
   ],
   "uid": "68054058"
  },
+ "acute graft-versus-host disease (agvhd)": null,
+ "acute graft-versus-host disease (agvhd) grades 2-4": null,
  "acute graft-versus-host disease (agvhd) grades 2-4, non-rela": null,
  "acute immunoallergic hepatitis and dress": null,
  "acute kidney damage (akd)": null,
@@ -723,6 +727,7 @@
   ],
   "uid": "81000009"
  },
+ "adverse effects (central nervous system and psychiatric toxi": null,
  "adverse effects (cough)": null,
  "adverse event presence or absence": null,
  "adverse events": null,
@@ -754,6 +759,7 @@
  "adverse side effects": null,
  "aed-associated sjs/ten": null,
  "aes (adverse events)": null,
+ "age of onset for heroin use": null,
  "agranulocytosis": {
   "entry_terms": [
    "Agranulocytosis",
@@ -894,6 +900,31 @@
  "alcohol dependence (ad)": null,
  "alcohol dependence and alcohol abuse": null,
  "alcohol drinking behavior": null,
+ "alcohol drinking behaviors, cardiovascular phenotypes": null,
+ "alcohol intake": {
+  "entry_terms": [
+   "Alcohol Drinking",
+   "Alcohol Intake",
+   "Alcohol Intakes",
+   "Intake, Alcohol",
+   "Alcohol Drinking Habits",
+   "Alcohol Drinking Habit",
+   "Drinking Habit, Alcohol",
+   "Habit, Alcohol Drinking",
+   "Habits, Alcohol Drinking",
+   "Alcohol Consumption",
+   "Consumption, Alcohol",
+   "Drinking, Alcohol"
+  ],
+  "heading": "Alcohol Drinking",
+  "parents": [
+   "Drinking Behavior"
+  ],
+  "tree": [
+   "F01.145.317.269"
+  ],
+  "uid": "68000428"
+ },
  "alcohol preference and depressive-like behaviors": null,
  "alcohol response and tolerance": null,
  "alcohol response profile": null,
@@ -1013,6 +1044,7 @@
   ],
   "uid": "82000477"
  },
+ "all-cause mortality or mace": null,
  "allele frequency of dpyd gene variations": null,
  "allodynia": {
   "entry_terms": [
@@ -1124,6 +1156,7 @@
  "allopurinol-induced hypersensitivity syndrome": null,
  "allopurinol-induced scars (dress and sjs/ten)": null,
  "allopurinol-induced severe cutaneous adverse reactions": null,
+ "allopurinol-induced severe cutaneous adverse reactions (ais)": null,
  "allopurinol-induced severe cutaneous adverse reactions (scar": null,
  "allopurinol-related adverse effects (aes)": null,
  "alt elevation and liver injury": null,
@@ -1508,6 +1541,7 @@
  "anti-tuberculosis drug-induced hepatotoxicity (atdh)": null,
  "anti-tuberculosis drug-induced liver injury (at-dili)": null,
  "anti-tuberculosis drug-induced liver injury (atli)": null,
+ "anti-tuberculosis-induced hepatotoxicity": null,
  "anti-vegf": null,
  "anticoagulant effect": null,
  "antidepressant switching incidence and dose-normalized sertr": null,
@@ -1939,6 +1973,8 @@
  "aspirin nonresponsiveness in preeclampsia prevention": null,
  "aspirin resistance": null,
  "aspirin resistance (ar)": null,
+ "aspirin resistance, high platelet reactivity": null,
+ "aspirin-exacerbated respiratory disease (aerd)": null,
  "aspirin-induced asthma": {
   "entry_terms": [
    "Asthma, Aspirin-Induced",
@@ -1987,6 +2023,7 @@
   ],
   "uid": "68055963"
  },
+ "aspirin-induced asthma (aia)": null,
  "aspirin-induced peptic ulcer disease": null,
  "aspirin-intolerant asthma": null,
  "aspirin-intolerant asthma (aia)": null,
@@ -2088,6 +2125,7 @@
   ],
   "uid": "68001262"
  },
+ "atherothrombotic events, cardiovascular disease (cvd), major": null,
  "atorvastatin": {
   "entry_terms": [
    "Atorvastatin",
@@ -2159,8 +2197,10 @@
   "uid": "68001281"
  },
  "auc mg\u2219h/l": null,
+ "aud (alcohol use disorders)": null,
  "aud and problematic alcohol use (pau)": null,
  "aud risk": null,
+ "audit scores": null,
  "autism": {
   "entry_terms": [
    "Autistic Disorder",
@@ -2284,6 +2324,7 @@
  "barc bleeding events": null,
  "bbb permeability and functionality": null,
  "bcr-abl1 positive": null,
+ "behavioral changes associated with later alcohol consumption": null,
  "behavioral responses to chronic treatment with pcp": null,
  "beta blocking agents": null,
  "beta-lactam antibiotics": {
@@ -2479,8 +2520,10 @@
  "blood pressure reduction": null,
  "blood pressure response to enalapril": null,
  "blood pressure response, heart rate response": null,
+ "blood pressure, plasma cdh2 level, urine morphine test resul": null,
  "bmi and metabolic syndrome": null,
  "bmi change": null,
+ "bmi changes": null,
  "bmi changes, blood pressure": null,
  "bmi increase": null,
  "bmi, overeating behaviors": null,
@@ -2810,6 +2853,26 @@
    "D03.633.100.759.758.824.175"
   ],
   "uid": "68002110"
+ },
+ "calcineurin inhibitor": {
+  "entry_terms": [
+   "Calcineurin Inhibitors",
+   "Calcineurin Inhibitor",
+   "Inhibitor, Calcineurin",
+   "Calcineurin Antagonists",
+   "Calcineurin Blockers",
+   "Protein Phosphatase 3 Inhibitors",
+   "Protein Phosphatase-2B Inhibitors",
+   "Protein Phosphatase 2B Inhibitors"
+  ],
+  "heading": "Calcineurin Inhibitors",
+  "parents": [
+   "Enzyme Inhibitors"
+  ],
+  "tree": [
+   "D27.505.519.389.174"
+  ],
+  "uid": "68065095"
  },
  "calcium": {
   "entry_terms": [
@@ -3279,6 +3342,7 @@
   "uid": "2027954"
  },
  "cat mrna expression levels": null,
+ "catecholamine-induced cardiomyopathy (cic)": null,
  "cbm": null,
  "cbz tolerability and efficacy": null,
  "cbz-resistance in epilepsy": null,
@@ -3400,6 +3464,7 @@
  "change in overall symptoms": null,
  "changes in dna methylation levels": null,
  "changes in heart rate after dexmedetomidine administration": null,
+ "changes in white blood cell and neutrophil percentages": null,
  "chemoradiation-induced hearing loss": null,
  "chemoresistance": null,
  "chemoresistance and metastasis": null,
@@ -3465,6 +3530,7 @@
   ],
   "uid": "68002779"
  },
+ "cholestatic dili (drug-induced liver injury)": null,
  "chronic hepatitis c virus infection": null,
  "chronic kidney disease after cisplatin nephrotoxicity": null,
  "chronic myelogenous leukemia": {
@@ -3813,14 +3879,21 @@
   ],
   "uid": "68003024"
  },
+ "clozapine and norclozapine pharmacokinetic exposure": null,
  "clozapine c/d ratio, norclozapine c/d ratio, clozapine/norcl": null,
  "clozapine exposure": null,
+ "clozapine pharmacokinetics": null,
+ "clozapine pharmacokinetics (c0/d ratio)": null,
+ "clozapine plasma concentration and adverse reactions": null,
  "clozapine resistance": null,
  "clozapine response": null,
  "clozapine response and dose variability": null,
  "clozapine safety and response": null,
+ "clozapine serum concentration": null,
+ "clozapine serum concentration and subtherapeutic levels": null,
  "clozapine-associated neutropenia": null,
  "clozapine-induced agranulocytosis": null,
+ "clozapine-induced agranulocytosis (cia)": null,
  "clozapine-induced agranulocytosis (ciag)": null,
  "clozapine-induced agranulocytosis (clia)": null,
  "clozapine-induced agranulocytosis and clozapine metabolism": null,
@@ -4017,6 +4090,7 @@
   "uid": "68003061"
  },
  "cognition and school performance (iq, ks2 scores)": null,
+ "cold pressor pain responses (pain threshold, pain tolerance,": null,
  "colistin-induced aki": null,
  "colocalization of cxcl12a and cxcr4b transcripts with huc ne": null,
  "colorectal neoplasms": {
@@ -4136,6 +4210,7 @@
   "uid": "68003248"
  },
  "continuation rate of treatment": null,
+ "continued opioid use, relapse, methadone dose": null,
  "continuous abstinence": null,
  "continuous abstinence at weeks 9-12": null,
  "contractile dysfunction": null,
@@ -5063,6 +5138,7 @@
   "uid": "68004077"
  },
  "digoxin level in fetal blood plasma": null,
+ "digoxin serum concentrations (cmax, auc, and sdc)": null,
  "digoxin-induced shortened qt interval": null,
  "dili (drug-induced liver injury)": null,
  "dili due to infliximab": null,
@@ -5325,6 +5401,7 @@
  "docetaxel pharmacokinetics and blood counts from baseline": null,
  "docetaxel plasma levels and tumour response": null,
  "docetaxel-induced leukopenia/neutropenia": null,
+ "docetaxel-induced myelosuppression": null,
  "docetaxel-induced neutropenia": null,
  "docetaxel-induced severe neutropenia": null,
  "dolutegravir": {
@@ -5525,6 +5602,7 @@
  "drug interaction effect": null,
  "drug metabolism": null,
  "drug metabolism and response": null,
+ "drug metabolizing activities and genetic regulation": null,
  "drug rash with eosinophilia and systemic symptoms (dress)": null,
  "drug reaction with eosinophilia and systemic symptoms": {
   "entry_terms": [
@@ -5750,9 +5828,12 @@
  "early-onset leukopenia and neutropenia": null,
  "early-onset_grade_2-3_hot_flashes/sweating": null,
  "efavirenz": null,
+ "efavirenz concentration in newborns and mothers": null,
  "efavirenz hypersensitivity reaction": null,
  "efavirenz metabolism": null,
+ "efavirenz metabolism and plasma levels": null,
  "efavirenz pharmacokinetic variability": null,
+ "efavirenz pharmacokinetics": null,
  "efavirenz pharmacokinetics in cervicovaginal fluid": null,
  "efavirenz plasma concentration and 8-hydroxyefavirenz concen": null,
  "efavirenz plasma concentration and its metabolite ratio": null,
@@ -5763,7 +5844,10 @@
  "efficacy": null,
  "efficacy (ccyr and mmr)": null,
  "efficacy of gefitinib treatment": null,
+ "efficacy of mmt and/or methadone required doses during mmt": null,
+ "efv concentrations, qtc prolongation, late-onset neurotoxici": null,
  "efv plasma concentrations": null,
+ "efv-related adverse events and cns toxicity": null,
  "elevated alt and ast levels (hepatotoxicity)": null,
  "elevated levels of alt and ast (mild hepatotoxicity)": null,
  "elevated rvsp": null,
@@ -5998,6 +6082,7 @@
   ],
   "uid": "68064098"
  },
+ "estimated glomerular filtration rate": null,
  "estimated glomerular filtration rate (egfr)": null,
  "estrogens": {
   "entry_terms": [
@@ -6241,6 +6326,7 @@
  "failure-free survival": null,
  "falciparum": null,
  "famitinib": null,
+ "fasting plasma glucose (fpg)": null,
  "fatal cortical venous thrombosis": null,
  "fatal malignant hyperthermia": null,
  "favorable early outcome (functional independence)": null,
@@ -6384,6 +6470,7 @@
   "uid": "68005283"
  },
  "ferroptosis and cell death": null,
+ "fgf21 concentration and comt expression": null,
  "flucloxacillin": {
   "entry_terms": [
    "Floxacillin",
@@ -6597,6 +6684,7 @@
   "uid": "68016666"
  },
  "folfiri": null,
+ "forced expiratory volume in 1 second (fev1) decline followin": null,
  "formononetin": null,
  "fostamatinib": null,
  "fp-related toxicities and efficacy endpoints": null,
@@ -6626,6 +6714,7 @@
   "uid": "2027959"
  },
  "fungal infectious disease": null,
+ "future risky ethanol consumption": null,
  "g2-4 thrombocytopenia": null,
  "g3-4 hepatotoxicity, g3-4 nephrotoxicity, g3-4 mucositis, ga": null,
  "gabapentin": {
@@ -6784,6 +6873,7 @@
  "gene expression changes in response to ethanol exposure": null,
  "gene expression levels": null,
  "gene-drug-related deaths": null,
+ "genomic mutation landscapes": null,
  "gentamicin": {
   "entry_terms": [
    "Gentamicins",
@@ -6933,8 +7023,12 @@
  "grade 3 diarrhea": null,
  "grade 3 neutropenia and hospitalization": null,
  "grade 3 or 4 thrombocytopenia": null,
+ "grade 3 or worse neutropenia": null,
+ "grade 3-4 acute gvhd and overall survival": null,
  "grade 3-4 adverse reaction": null,
+ "grade 3/4 adverse events": null,
  "grade 3/4 anemia": null,
+ "grade 3/4 neutropenia after docetaxel treatment": null,
  "grade 3\u20134 gi and hematological toxicities": null,
  "grade 3\u20134 hematological toxicity": null,
  "grade 3\u20134 overall toxicity": null,
@@ -6952,7 +7046,59 @@
  "grade_3-4_toxicities": null,
  "grades \u2265 2-3-trpn": null,
  "grades \u2265 2-3-trpn (taxane-related peripheral neuropathy)": null,
+ "graft vs host disease": {
+  "entry_terms": [
+   "Graft vs Host Disease",
+   "Runt Disease",
+   "Disease, Runt",
+   "Graft-Versus-Host Disease",
+   "Disease, Graft-Versus-Host",
+   "Diseases, Graft-Versus-Host",
+   "Graft Versus Host Disease",
+   "Graft-Versus-Host Diseases",
+   "Graft-vs-Host Disease",
+   "Disease, Graft-vs-Host",
+   "Diseases, Graft-vs-Host",
+   "Graft-vs-Host Diseases",
+   "Homologous Wasting Disease",
+   "Disease, Homologous Wasting"
+  ],
+  "heading": "Graft vs Host Disease",
+  "parents": [
+   "Immune System Diseases"
+  ],
+  "tree": [
+   "C20.452"
+  ],
+  "uid": "68006086"
+ },
  "graft-versus-host disease (gvhd)": null,
+ "graft-vs-host-disease": {
+  "entry_terms": [
+   "Graft vs Host Disease",
+   "Runt Disease",
+   "Disease, Runt",
+   "Graft-Versus-Host Disease",
+   "Disease, Graft-Versus-Host",
+   "Diseases, Graft-Versus-Host",
+   "Graft Versus Host Disease",
+   "Graft-Versus-Host Diseases",
+   "Graft-vs-Host Disease",
+   "Disease, Graft-vs-Host",
+   "Diseases, Graft-vs-Host",
+   "Graft-vs-Host Diseases",
+   "Homologous Wasting Disease",
+   "Disease, Homologous Wasting"
+  ],
+  "heading": "Graft vs Host Disease",
+  "parents": [
+   "Immune System Diseases"
+  ],
+  "tree": [
+   "C20.452"
+  ],
+  "uid": "68006086"
+ },
  "guselkumab": null,
  "gut leakiness and liver injury": null,
  "h-type hypertension": null,
@@ -7122,12 +7268,15 @@
  },
  "heart rate abnormality": null,
  "heart rate and blood pressure changes": null,
+ "heart rate and blood pressure response during decannulation": null,
  "heart rate and vagal nerve discharge frequency": null,
  "heart rate and vasoconstriction response to dexmedetomidine": null,
+ "heart rate change": null,
  "heart rate changes after dexmedetomidine administration": null,
  "heart rate decrease": null,
  "heart rate during sedation": null,
  "heart rate fluctuations": null,
+ "heart rate fluctuations and hemodynamic stability": null,
  "heart transplantation": {
   "entry_terms": [
    "Heart Transplantation",
@@ -7210,6 +7359,7 @@
  "hemodynamic indexes, vas scores, ramsay scores, cor and glu": null,
  "hemodynamic instability": null,
  "hemodynamics after abdominal surgery": null,
+ "hemodynamics and heart rate after abdominal surgery": null,
  "hemodynamics changes after abdominal surgery": null,
  "hemoglobin concentration, haemolytic component": null,
  "hemoglobin decline": null,
@@ -7401,6 +7551,7 @@
  "high treatment resistance to atypical antipsychotic drugs (h": null,
  "high-dose mtx hepatotoxicity": null,
  "high-grade hepatotoxicity": null,
+ "high-grade hepatotoxicity (grade iii-iv)": null,
  "histopathological injury and pulmonary mrna expression": null,
  "hiv infectious disease": null,
  "hla-drb1*07:01-dqa1*02:01-dqb1*02:02 haplotype carrier statu": null,
@@ -7483,6 +7634,26 @@
    "D27.505.954.557.500.202.370"
   ],
   "uid": "68019161"
+ },
+ "hormonal contraception": {
+  "entry_terms": [
+   "Hormonal Contraception",
+   "Contraception, Hormonal",
+   "Female Hormonal Contraception",
+   "Contraception, Female Hormonal",
+   "Hormonal Contraception, Female",
+   "Male Hormonal Contraception",
+   "Contraception, Male Hormonal",
+   "Hormonal Contraception, Male"
+  ],
+  "heading": "Hormonal Contraception",
+  "parents": [
+   "Contraception"
+  ],
+  "tree": [
+   "E02.875.194.581"
+  ],
+  "uid": "2030931"
  },
  "hormonal contraceptives for systemic use": null,
  "hormonal vaginal rings": null,
@@ -8070,6 +8241,7 @@
   ],
   "uid": "68007175"
  },
+ "incidence of adverse events": null,
  "incidence of aes and treatment discontinuation": null,
  "incidence of hypertension": null,
  "incident ich": null,
@@ -8976,6 +9148,7 @@
  },
  "life-threatening toxicity": null,
  "lipid accumulation": null,
+ "lipid disturbances": null,
  "lipid-lowering efficacy (reduction in total cholesterol and": null,
  "lithium": {
   "entry_terms": [
@@ -9016,6 +9189,7 @@
   ],
   "uid": "68008107"
  },
+ "liver enzyme elevations and dili": null,
  "liver fibrosis": {
   "entry_terms": [
    "Liver Cirrhosis",
@@ -9118,6 +9292,7 @@
   ],
   "uid": "68008133"
  },
+ "long-term abstinence from heroin": null,
  "lornoxicam": null,
  "loss of response to treatment": null,
  "lovastatin": {
@@ -9183,6 +9358,8 @@
   ],
   "uid": "68008175"
  },
+ "macce": null,
+ "macce-free survival": null,
  "mace": {
   "entry_terms": [
    "omega-Chloroacetophenone",
@@ -9210,6 +9387,7 @@
  },
  "mace (major adverse cardiac events)": null,
  "mace (major adverse cardiovascular events)": null,
+ "mace and haemorrhage": null,
  "mace and mae rates": null,
  "mace and myocardial infarction": null,
  "maces (major adverse cardiac events)": null,
@@ -9356,10 +9534,12 @@
  "malignant hyperthermia onset": null,
  "malignant hyperthermia risk": null,
  "malignant hyperthermia syndrome": null,
+ "malignant transformation of vocal cord leukoplakia": null,
  "map infection susceptibility": null,
  "maximal venoconstriction (emax)": null,
  "mdhs (multiple drug hypersensitivity)": null,
  "mean daily warfarin dose (mdwd)": null,
+ "mean log efv metabolic ratios (mrs)": null,
  "mechanical allodynia": {
   "entry_terms": [
    "Hyperalgesia",
@@ -9459,6 +9639,29 @@
   ],
   "uid": "68008558"
  },
+ "memantine": {
+  "entry_terms": [
+   "Memantine",
+   "1,3-Dimethyl-5-aminoadamantane",
+   "1-Amino-3,5-dimethyladamantane",
+   "Memantin",
+   "D-145",
+   "D 145",
+   "D145",
+   "Memantine Hydrochloride",
+   "Axura",
+   "Ebixa",
+   "Namenda"
+  ],
+  "heading": "Memantine",
+  "parents": [
+   "Amantadine"
+  ],
+  "tree": [
+   "D02.455.426.100.050.035.500"
+  ],
+  "uid": "68008559"
+ },
  "mental disorders": {
   "entry_terms": [
    "Mental Disorders",
@@ -9544,8 +9747,12 @@
  "mercaptupurine-induced leukopenia": null,
  "mercaptupurine-induced neutropenia": null,
  "metabolic abnormalities (weight gain)": null,
+ "metabolic associated fat liver disease (mafld)": null,
+ "metabolic complications (diabetes)": null,
  "metabolic disorders": null,
  "metabolic effects": null,
+ "metabolic function changes": null,
+ "metabolic parameters and liver enzyme levels": null,
  "metabolic syndrome": {
   "entry_terms": [
    "Metabolic Syndrome",
@@ -9583,6 +9790,7 @@
   ],
   "uid": "68024821"
  },
+ "metabolic syndrome components (hyperglycemia, low hdl)": null,
  "metabolic syndrome, low hdl, hyperglycemia": null,
  "metamizole": {
   "entry_terms": [
@@ -9648,9 +9856,13 @@
   "uid": "68008691"
  },
  "methadone adverse events, dose requirements, analgesia": null,
+ "methadone blood concentrations": null,
  "methadone brain/blood ratio": null,
  "methadone concentration": null,
  "methadone concentration-to-dose ratio (cdr)": null,
+ "methadone dosage requirement": null,
+ "methadone dose and adverse reactions": null,
+ "methadone dose and plasma methadone concentrations": null,
  "methadone dose requirement and plasma levels": null,
  "methadone maintenance dose requirement": null,
  "methadone metabolism": null,
@@ -9787,6 +9999,35 @@
   "uid": "68008733"
  },
  "methylation levels of drd2 promoter": null,
+ "methylphenidate": {
+  "entry_terms": [
+   "Methylphenidate",
+   "Tsentedrin",
+   "Centedrin",
+   "Phenidylate",
+   "Ritalin",
+   "Ritaline",
+   "Methylphenidate Hydrochloride",
+   "Hydrochloride, Methylphenidate",
+   "Ritalin-SR",
+   "Ritalin SR",
+   "Metadate",
+   "Equasym",
+   "Methylin",
+   "Daytrana",
+   "Concerta"
+  ],
+  "heading": "Methylphenidate",
+  "parents": [
+   "Phenylacetates",
+   "Piperidines"
+  ],
+  "tree": [
+   "D02.241.223.601.600",
+   "D03.383.621.460"
+  ],
+  "uid": "68008774"
+ },
  "metoprolol": {
   "entry_terms": [
    "Metoprolol",
@@ -10203,6 +10444,7 @@
   ],
   "uid": "68009203"
  },
+ "myocardial infarction and progression to esrd": null,
  "myocardial infarction risk": null,
  "myopathy and myalgia": null,
  "nab-paclitaxel": null,
@@ -10276,6 +10518,7 @@
   ],
   "uid": "68009271"
  },
+ "nanoparticle albumin-bound paclitaxel": null,
  "naproxen": {
   "entry_terms": [
    "Naproxen",
@@ -10427,6 +10670,7 @@
  "net adverse clinical events (mace plus major bleeding)": null,
  "neurite length reduction": null,
  "neurocognitive outcomes (executive function and working memo": null,
+ "neurodevelopmental outcomes (bayley-iii scores)": null,
  "neuroimmune activation": null,
  "neuroinflammation": {
   "entry_terms": [
@@ -10605,6 +10849,7 @@
  "neutropenia frequency and 6-mp dose intensity": null,
  "neutropenia grade 3 and the composite outcome": null,
  "neutropenia incidence": null,
+ "neutropenia risk": null,
  "neutropenia, decrease in hemoglobin levels": null,
  "neutropenia, hepatotoxicity": null,
  "neutropenia, overall severe toxicity, asthenia": null,
@@ -10762,6 +11007,7 @@
   ],
   "uid": "68009543"
  },
+ "nightmares, insomnia, anxiety, suicide attempt (grouped as c": null,
  "nilotinib": null,
  "nitrofurantoin": {
   "entry_terms": [
@@ -10817,16 +11063,20 @@
   "uid": "68002289"
  },
  "non-standard thiopurine dosing recommendation": null,
+ "non-treatment opioid-free urine screens": null,
  "non-variceal upper gastrointestinal bleeding": null,
  "nonpancreatitis adrs": null,
  "nonpancreatitis adrs including hepatotoxicity": null,
  "nonpancreatitis adverse drug reactions including hepatotoxic": null,
  "nonresponse to infliximab in ulcerative colitis": null,
+ "norclozapine plasma levels and dose-adjusted plasma levels o": null,
+ "norclozapine plasma levels, clz/nclz ratio, c/d clz, c/d ncl": null,
  "normalized plasma concentrations of valproic acid": null,
  "nsaid-induced hypersensitivity": null,
  "nsaid-induced sjs/ten": null,
  "number of daily drinks consumed": null,
  "number of leukopenic episodes": null,
+ "nvp-induced liver injury": null,
  "oatp1b1 activity": null,
  "objective response rate, progression-free survival": null,
  "occurrence of childhood all": null,
@@ -11381,6 +11631,7 @@
  "over-anticoagulation": null,
  "over-anticoagulation and overt bleeding": null,
  "overall bleeding": null,
+ "overall mortality, non-relapse mortality": null,
  "overall progression-free survival": null,
  "overall response, progression-free survival, overall surviva": null,
  "overall survival": null,
@@ -11388,9 +11639,11 @@
  "overall survival (os), event-free survival (efs), transplant": null,
  "overall survival and renal progression": null,
  "overall survival time (ost), duration of remission (dr)": null,
+ "overall survival, cumulative incidence of relapse": null,
  "overall survival, progression free interval": null,
  "overall survival, progression-free survival": null,
  "overall survival, time to castration-resistant prostate canc": null,
+ "overall toxicity": null,
  "overall toxicity (ctcae grade \u2265 3)": null,
  "overall toxicity grade \u2265 3": null,
  "overall_survival": null,
@@ -11589,6 +11842,7 @@
  "pain management efficacy and adverse drug reactions": null,
  "pain relief and tolerability of adverse events": null,
  "pain score, fentanyl dose requirements": null,
+ "pain sensitivity and postoperative analgesic effects": null,
  "pain severity": {
   "entry_terms": [
    "Pain Measurement",
@@ -11910,6 +12164,7 @@
  "peptic ulcer bleeding (pub)": null,
  "peptic ulcer disease": null,
  "peptic ulcer disease (pud)": null,
+ "percentage change in weight from baseline to week 48": null,
  "perioperative bleeding": null,
  "perioperative hemorrhage": null,
  "peripheral neuropathy": {
@@ -11966,6 +12221,7 @@
  },
  "persistent postoperative pain": null,
  "personal recovery and clinical effects": null,
+ "personality traits and alcohol use disorder": null,
  "pfs": null,
  "pfs and os": null,
  "pfs and overall survival (os)": null,
@@ -12046,6 +12302,31 @@
    "D03.383.725.050.610"
   ],
   "uid": "68010621"
+ },
+ "phenobarbital": {
+  "entry_terms": [
+   "Phenobarbital",
+   "Phenemal",
+   "Phenobarbitone",
+   "Phenylethylbarbituric Acid",
+   "Acid, Phenylethylbarbituric",
+   "Phenylbarbital",
+   "Gardenal",
+   "Hysteps",
+   "Luminal",
+   "Phenobarbital Sodium",
+   "Sodium, Phenobarbital",
+   "Phenobarbital, Monosodium Salt",
+   "Monosodium Salt Phenobarbital"
+  ],
+  "heading": "Phenobarbital",
+  "parents": [
+   "Barbiturates"
+  ],
+  "tree": [
+   "D03.383.742.698.253.650"
+  ],
+  "uid": "68010634"
  },
  "phenoconversion of escitalopram metabolism": null,
  "phenprocoumon": {
@@ -12155,6 +12436,7 @@
  "platelet aggregation and pharmacokinetics/pharmacodynamics o": null,
  "platelet aggregation inhibition": null,
  "platelet aggregation inhibition (ipa) and vasp-platelet reac": null,
+ "platelet aggregation inhibition rate (pair)": null,
  "platelet aggregation rates": null,
  "platelet inhibition": null,
  "platelet inhibition response to clopidogrel": null,
@@ -12291,6 +12573,7 @@
   ],
   "uid": "68011020"
  },
+ "pneumonia risk": null,
  "ponv": {
   "entry_terms": [
    "Postoperative Nausea and Vomiting",
@@ -12349,6 +12632,33 @@
  },
  "postoperative nausea and vomiting (ponv)": null,
  "postoperative pain scores and rescue analgesia": null,
+ "postoperative_vomiting": {
+  "entry_terms": [
+   "Postoperative Nausea and Vomiting",
+   "Nausea and Vomiting, Postoperative",
+   "PONV",
+   "Postoperative Nausea",
+   "Nausea, Postoperative",
+   "Vomiting, Postoperative",
+   "Emesis, Postoperative",
+   "Emeses, Postoperative",
+   "Postoperative Emeses",
+   "Postoperative Emesis",
+   "Postoperative Vomiting"
+  ],
+  "heading": "Postoperative Nausea and Vomiting",
+  "parents": [
+   "Nausea",
+   "Postoperative Complications",
+   "Vomiting"
+  ],
+  "tree": [
+   "C23.550.767.859",
+   "C23.888.821.712.700",
+   "C23.888.821.937.059"
+  ],
+  "uid": "68020250"
+ },
  "ppis": null,
  "prasugrel": {
   "entry_terms": [
@@ -12538,6 +12848,7 @@
  },
  "prescription patterns": null,
  "prescription trends": null,
+ "prevalence of hla alleles": null,
  "prevalence of tardive dyskinesia": null,
  "prevalence of tardive dyskinesia (td)": null,
  "preventing treatment failure or toxicity": null,
@@ -12546,6 +12857,7 @@
  "primary endpoint (likely a composite of tia, stroke, or deat": null,
  "primary endpoint data were available for all patients, but n": null,
  "primary non-response to anti-tnf therapy": null,
+ "problem drinking": null,
  "problematic media use (pmu)": null,
  "progestogens": {
   "entry_terms": [
@@ -12888,6 +13200,7 @@
  },
  "qrs width": null,
  "qt interval prolongation": null,
+ "qt interval prolongation and torsades de pointes": null,
  "qt interval prolongation and ventricular arrhythmias risk": null,
  "qt interval prolongation with 'torsades de pointes' and reve": null,
  "qt interval shortening": null,
@@ -12895,8 +13208,10 @@
  "qt prolongation and torsades de pointes": null,
  "qt prolongation delay": null,
  "qt prolongation, torsades de pointes": null,
+ "qt-interval duration": null,
  "qtc interval changes": null,
  "qtc interval prolongation": null,
+ "qtc length": null,
  "qtc prolongation": null,
  "quetiapine": {
   "entry_terms": [
@@ -13062,10 +13377,13 @@
   "uid": "68012008"
  },
  "relapse after maintenance therapy": null,
+ "relapse and acute gvhd": null,
  "relapse rate": null,
+ "relapse, overall survival, nonrelapse mortality": null,
  "relapse, progression-free survival (pfs), overall survival (": null,
  "relapse-free survival": null,
  "relapse-free survival (rfs)": null,
+ "relapse/progression": null,
  "remifentanil": {
   "entry_terms": [
    "Remifentanil",
@@ -13332,26 +13650,33 @@
  "risk of addiction in methadone-responders and non-responders": null,
  "risk of adverse clinical events, short-term recurrent ischem": null,
  "risk of adverse events with carbamazepine": null,
+ "risk of alcohol use disorder (aud)": null,
  "risk of all, drug resistance in early chemotherapy": null,
  "risk of anaphylaxis": null,
  "risk of bladder cancer": null,
  "risk of breast cancer": null,
+ "risk of breast cancer (brca)": null,
  "risk of breast cancer recurrence": null,
+ "risk of chronic obstructive pulmonary disease (copd)": null,
  "risk of cml development": null,
  "risk of developing an alcohol-use disorder": null,
  "risk of developing breast cancer": null,
  "risk of developing childhood b-cell all": null,
  "risk of digestive system cancer": null,
+ "risk of esophageal squamous cell cancer": null,
  "risk of hcc and mortality": null,
  "risk of hcc development": null,
  "risk of leukemia": null,
  "risk of mm": null,
  "risk of myocardial infarction": null,
  "risk of oral cancer": null,
+ "risk of ovarian cancer": null,
  "risk of relapse after infliximab discontinuation": null,
  "risk of stevens-johnson syndrome (sjs)": null,
+ "risk of sudden cardiac death (scd)": null,
  "risk of thrombosis, neutropenic fever, and fungal infection": null,
  "risk of toxicity": null,
+ "risk score for immunotherapy response and drug sensitivity": null,
  "risks of more than 200 diseases": null,
  "risperdone": null,
  "risperidone": {
@@ -13647,15 +13972,19 @@
  },
  "secondary vascular events": null,
  "secukinumab": null,
+ "sedation and apnea": null,
  "sedation and heart rate response to dexmedetomidine": null,
  "sedation depth": null,
  "sedation scores": null,
+ "sedation scores, heart rate abnormality": null,
  "sedative effect and heart rate changes": null,
  "sedative effect and hemodynamic parameters": null,
  "sedative effects of dexmedetomidine": null,
  "sedative effects of ethanol": null,
  "selected serotonin reuptake inhibitors": null,
  "selective": null,
+ "self-rating of effects of ethanol (sre)": null,
+ "self-rating of the effects of ethanol (sre-5)": null,
  "self-reported penicillin allergy": null,
  "sensitivity to mercaptopurine": null,
  "sensitivity to pae": null,
@@ -13815,6 +14144,7 @@
  "severe hematological adverse effects": null,
  "severe hepatotoxicity": null,
  "severe hypersensitivity reactions": null,
+ "severe hyponatremia": null,
  "severe leukopenia": null,
  "severe leukopenia and 6-mp dose reduction to less than 35 mg": null,
  "severe myelosuppression and diarrhea": null,
@@ -13837,6 +14167,7 @@
  "severity of covid-19": null,
  "severity of cutaneous adverse reactions": null,
  "severity of dress": null,
+ "severity of dress syndrome": null,
  "severity of drug hypersensitivity reaction": null,
  "severity of drug hypersensitivity reaction (dress)": null,
  "severity of kidney dysfunction and inflammation": null,
@@ -13862,7 +14193,9 @@
   ],
   "uid": "2027909"
  },
+ "sga-induced metabolic changes (lipid levels, bmi)": null,
  "short-term (4-week) cessation of smoking": null,
+ "short-term recurrent hematological toxicity, fluid retention": null,
  "side effects": {
   "entry_terms": [
    "adverse effects",
@@ -14126,6 +14459,7 @@
   ],
   "uid": "2027907"
  },
+ "sodium nitroprusside requirement and heart rate during tumor": null,
  "sodium valproate": {
   "entry_terms": [
    "Valproic Acid",
@@ -14344,6 +14678,7 @@
   ],
   "uid": "68018119"
  },
+ "steady-state serum digoxin concentration": null,
  "stent thrombosis (st)": null,
  "stent thrombosis, recurrent stroke, mace (major adverse card": null,
  "steroid-free remission": null,
@@ -14477,10 +14812,12 @@
  "stroke and combined vascular events risk": null,
  "stroke or tia recurrence": null,
  "stroke recurrence": null,
+ "stroke recurrence risk": null,
  "stroke, severe or moderate bleeding": null,
  "stroke/bleeding risk": null,
  "subclinical cardiotoxicity": null,
  "subjective effects of cocaine ('access' score)": null,
+ "subjective response to alcohol (baes)": null,
  "subjective response to alcohol (sr)": null,
  "substance use disorders": {
   "entry_terms": [
@@ -14588,6 +14925,7 @@
   ],
   "uid": "68019966"
  },
+ "substance/alcohol use disorder": null,
  "success in smoking cessation": null,
  "succinylcholine": {
   "entry_terms": [
@@ -14732,6 +15070,7 @@
   ],
   "uid": "81000401"
  },
+ "survival outcome": null,
  "survival outcomes (dfs, ddfs, os)": null,
  "survival outcomes (os and pfs)": null,
  "survival outcomes (pfs and os)": null,
@@ -14740,6 +15079,7 @@
  "survival time": null,
  "survival, recurrence and mortality": null,
  "survival_outcomes": null,
+ "susceptibility of lung cancer": null,
  "susceptibility to breast cancer": null,
  "susceptibility to hcc": null,
  "susceptibility to hepatocellular carcinoma": null,
@@ -14755,10 +15095,12 @@
  "switching to an arb due to intolerance or adverse effects": null,
  "switching to biologic therapy": null,
  "switching to biologic therapy or mtx intolerance": null,
+ "symptom improvement, response": null,
  "symptomatic intracranial hemorrhage and other major hemorrha": null,
  "symptomatic thrombosis": null,
  "symptomatic venous thromboembolism (te)": null,
  "systemic immune marker profiles": null,
+ "systemic retinoids": null,
  "tac": null,
  "tacrolimus": {
   "entry_terms": [
@@ -15074,8 +15416,10 @@
   ],
   "uid": "68013927"
  },
+ "thrombosis in atypical sites": null,
  "thrombosis risk": null,
  "thrombotic complications": null,
+ "thrombotic risk": null,
  "thyroid dysfunction (hypothyroidism)": null,
  "thyroid dysfunction (tsh and t4/ft4 levels)": null,
  "ticagrelor": {
@@ -15129,6 +15473,7 @@
  "til risk (thiopurine-induced leukopenia)": null,
  "time in therapeutic range (ttr)": null,
  "time interval between drug intake and adverse reaction onset": null,
+ "time to art initiation and health care costs": null,
  "time to major or clinically relevant nonmajor bleeding": null,
  "time to progression (ttp)": null,
  "time to the first inr of more than 4, time to the first inr": null,
@@ -15296,6 +15641,27 @@
   ],
   "uid": "68014044"
  },
+ "tolbutamide disposition": null,
+ "torsade de pointes": {
+  "entry_terms": [
+   "Torsades de Pointes",
+   "de Pointes, Torsades",
+   "Pointes, Torsades de",
+   "Torsade de Pointes",
+   "de Pointes, Torsade",
+   "Pointes, Torsade de"
+  ],
+  "heading": "Torsades de Pointes",
+  "parents": [
+   "Tachycardia, Ventricular"
+  ],
+  "tree": [
+   "C14.280.067.845.940.700",
+   "C14.280.123.875.940.700",
+   "C23.550.073.845.940.700"
+  ],
+  "uid": "68016171"
+ },
  "total colorectal polyp number": null,
  "toxic effects (hypertension)": null,
  "toxic epidermal necrolysis": {
@@ -15375,6 +15741,7 @@
  "toxicity after high-dose methotrexate treatment": null,
  "toxicity and dose reduction": null,
  "toxicity and efficacy endpoints": null,
+ "toxicity and efficacy of cisplatin-cyclophosphamide regimen": null,
  "toxicity and efficacy of sulfasalazine treatment": null,
  "toxicity and metabolism/pk effects": null,
  "toxicity and response to treatment": null,
@@ -15525,6 +15892,7 @@
  "treatment response to mood stabilizers": null,
  "treatment-induced anemia (hb < 10 g/dl)": null,
  "treatment-related adverse events": null,
+ "treatment\u2010related adverse events": null,
  "trimethoprim/sulfamethoxazole": null,
  "trimipramine": {
   "entry_terms": [
@@ -15711,6 +16079,7 @@
  "uncontrollable vaginal bleeding": null,
  "upper gastrointestinal (gi) ulcer or bleeding": null,
  "upper gastrointestinal bleeding": null,
+ "upper gastrointestinal bleeding (ugib)": null,
  "upper gi mucosal injury, peptic ulcer, ulcer bleeding": null,
  "upper gi ulcer complications and symptomatic ulcers": null,
  "urb": null,
@@ -15720,6 +16089,7 @@
  "usage patterns of antidepressants with cyp2d6- and cyp2c19-b": null,
  "use of antidepressants not recommended based on cyp2c19 and": null,
  "use of clozapine vs risperidone": null,
+ "vaginal ring hormones": null,
  "valproate": {
   "entry_terms": [
    "Valproic Acid",
@@ -16109,6 +16479,7 @@
  "vipn risk": null,
  "viral clearance": null,
  "viral load suppression (vls)": null,
+ "virologic suppression": null,
  "virological response": null,
  "virological response (etr and svr rates)": null,
  "virological response and liver fibrosis improvement": null,
@@ -16134,6 +16505,7 @@
  "vka resistance": null,
  "vmr hyporeactivity": null,
  "vno/vrcz ratio": null,
+ "voluntary ethanol intake": null,
  "voluntary nicotine consumption": null,
  "vomiting": {
   "entry_terms": [

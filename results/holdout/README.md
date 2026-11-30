@@ -25,6 +25,8 @@ is needed to run it again. The task files are in `dataset/ADR_DataSet_2022/` (te
 | `v6_dev/` | 2026-11-27 | development (2019) | Condition `disc` on the 22 questions (job 28818418, 1 h 38): `disc.jsonl`, the replays of the list conditions (`disc_plain`, `disc_after`, `disc_main`, `disc_after_main`, `disc_lead`, `disc_after_lead`), `scores.md`, `funnel.md`, `equal_list.md`; PaperQA2 on the publications of the run (`paperqa_eq_disc`, `paperqa_ret_disc`, job 28841758) and with the date of the tables in its question (`paperqa_eq_disc_date`, job 28843100). Plan 13.6. |
 | `v6_test/` | 2026-11-27 | slice 2022, used as development data here | Condition `disc` on the 33 questions (jobs 28818420 and 28818421, 2 h 33 in all), the same files as `v6_dev/` plus `disc_after_lead_k20`; PaperQA2 on the publications of the run with and without the date in its question, read and retrieved (`paperqa_eq_disc`, `paperqa_ret_disc`, `paperqa_eq_disc_date`, `paperqa_ret_disc_date`, job 28850125). Plan 13.6. |
 | `v7_2016/` | 2026-11-28 | **unseen test: slice 2016** (19 questions, 56 items) | The frozen configuration of plan 13.7 (`disc`, job 28857759, commit 334b074), the model alone (`llmonly`, same job), the earlier system (`iter`, job 28857760), PaperQA2 on the publications of `disc`, read and retrieved, with and without the date in its question (job 28935008); replays of the other list conditions, `scores.md`, `funnel.md`, `equal_list.md`. Rules written before the run: plan 13.5; result: plan 13.8. |
+| `v8_agree_2016/`, `v8_agree_2019/`, `v8_agree_2022/` | 2026-11-29 | all three slices (development data from here on) | Two readers and levels of agreement (`combine_readers.py`, no model call): our frozen list joined with the PaperQA2 answer on the same publications. `tiered.jsonl`, `agree.jsonl`, `scores.md`, `equal_list.md`. Experiment log step 11: no advantage over PaperQA2. |
+| `v9_wide_2016/`, `v9_wide_2019/` (`v9_wide_2022/` when jobs 29015118 and 29063220 have run) | 2026-11-29 | slices 2016 and 2019 | The frozen configuration of plan 13.7 plus the wide lane (`H2_LANE_WIDE=2000`: every hit of the lane queries, ordered by `lane_rank.word_score`). PaperQA2 on the publications of the run at its default budget (`paperqa_{eq,ret}_disc[_date].jsonl`), with the genes of the old tables in its question (`_known`) and with a balanced reading budget (`_k110`). `scores.md`, `funnel.md`, `equal_list.md`, `scores_balanced.md`, `equal_list_balanced.md`, `scores_same_space_{tables,open}.md` (both systems in one gene space), `full_list.md` and `full_list.jsonl` (the whole list of new genes by depth). Experiment log steps 11 to 13. |
 | `v6b_dev/`, `v6b_test/` | 2026-11-27 | development (2019); slice 2022 as development data | Check runs of the reading switches `H2_LANE_READ=24` and `H2_TITLE_ONLY=1` with the list conditions set in the run: `rerun/` holds the questions whose reading queue changes (9 and 11; jobs 28847477 and 28850135; question files `holdout_questions_lanecap.jsonl` in the slice folders), `disc.jsonl` is `rerun/disc.jsonl` joined with the other questions of `v6_dev/` and `v6_test/` (`merge_rerun.py`; every row holds `merged_from`). Read these folders through the `disc_*` replays; the row `disc` mixes two settings. Plan 13.6. |
 
 ## Results in short
@@ -506,6 +508,53 @@ sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=4,EQ_RUNS="v6_de
 bash score_disc.bash dataset/ADR_DataSet_2019 2019-12-31 $N iter_v4=results/holdout/v4_dev/iter.jsonl \
     iter_rule12=results/holdout/v5_answer_dev_model/iter.jsonl single_v4=results/holdout/v4_dev/single.jsonl \
     single_rule12=results/holdout/v5_answer_dev_model/single.jsonl
+```
+
+## After the unseen test: wide lane, balanced PaperQA2, one gene space (2026-11-29)
+
+All three slices have been seen, so these are development results (`docs/EXPERIMENT_LOG.md`,
+steps 11 to 13; `docs/PROJECT_STATE.md` gives the whole state of the project).
+
+| run | system | items named | genes (tables space) | confirmed (tables space) |
+|---|---|---|---|---|
+| slice 2016, `v9_wide_2016/` | ours, wide lane | 14 of 56 | 84 | 56% |
+| | PaperQA2 `ret`, date, default budget | 9 | 60 | 67% |
+| | PaperQA2 `ret`, date, balanced budget | 11 | 45 | 76% |
+| | PaperQA2 `ret`, known genes, balanced budget | 16 | 77 | 58% |
+| | PaperQA2 `eq`, known genes, balanced budget | 9 | 56 | 57% |
+| slice 2019, `v9_wide_2019/` | ours, wide lane | 24 of 45 | 76 | 82% |
+| | PaperQA2 `eq`; `ret`, date (default budget) | 14; 13 | 43; 50 | 79%; 68% |
+
+"Tables space" = only genes of the ClinPGx vocabulary count, for both systems
+(`--same-space`). The numbers of the sections above were made with the earlier scoring, which
+charged our list for every symbol and a text answer for vocabulary genes only; their confirmed
+shares of ours against PaperQA2 are biased against us (experiment log, step 13).
+
+```bash
+# our run with the wide lane (one searching job at a time; a run resumes)
+C=BENCH_STAGE=holdout2,H2_SET=custom,H2_READER=v2,H2_SHARDS=3,H2_WORKERS=6,OLLAMA_NUM_PARALLEL=8,OLLAMA_CONTEXT_LENGTH=32768,H2_CONDS=disc,H2_K=20,H2_LANE_READ=24,H2_TITLE_ONLY=1,H2_FINDING_KIND=1,H2_RULE_AFTER=1,H2_RULE_LEAD=3,H2_LANE_WIDE=2000
+sbatch --export=ALL,$C,H2_DIR=dataset/ADR_DataSet_2016,H2_CUT=2016-12-31,H2_OUT=results/holdout/v9_wide_2016 --gres=gpu:h100:1 --time=02:15:00 run_bench_alliance.bash
+module load StdEnv/2023 python/3.11.5 arrow/17.0.0 && source .venv/bin/activate
+N=results/holdout/v9_wide_2016; D=dataset/ADR_DataSet_2016; E=/scratch/kashi77/ext_baselines/holdout_equal
+K=20 K2=10 bash score_disc.bash $D 2016-12-31 $N first_run=results/holdout/v7_2016/disc.jsonl
+# PaperQA2 on the publications of the run: default budget, then known genes and balanced budget
+for sc in digested:eq retrieved:ret; do python extbase/build_equal_corpus.py --results $N/disc.jsonl --scope ${sc%%:*} --tables --titles \
+    --out $E/v9_wide_2016_disc_${sc##*:} --fulltext-cache dataset/fulltext_cache --abstracts /scratch/kashi77/ext_baselines/holdout/corpus_pubmed; done
+python extbase/make_date_questions.py $N 2016-12-31 --known $D          # questions_date.jsonl and questions_known.jsonl
+sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=4,EQ_RUNS="v9_wide_2016:disc:eq v9_wide_2016:disc:ret v9_wide_2016:disc:eq:date v9_wide_2016:disc:ret:date" \
+    --gres=gpu:h100:1 --mem=64G --time=01:15:00 run_extbase_alliance.bash
+sbatch --export=ALL,EXT_STAGE=paperqa_equal,OLLAMA_NUM_PARALLEL=8,EQ_RUNS="v9_wide_2016:disc:ret:known:110x36 v9_wide_2016:disc:eq:known:110x36" \
+    --gres=gpu:h100:1 --mem=64G --time=02:15:00 run_extbase_alliance.bash
+# both systems in one gene space (tables, then open = approved HGNC symbols)
+KB="--questions $D/holdout_questions.jsonl --old-clinvar $D/clinicalVariants.tsv --old-rel $D/relationships.tsv"
+python eval_temporal_holdout.py ours=$N/disc.jsonl ret_known_k110=$N/paperqa_ret_disc_known_k110.jsonl $KB --ci 5000 --ci-ref ours --same-space
+python eval_temporal_holdout.py ours=$N/disc.jsonl ret_known_k110=$N/paperqa_ret_disc_known_k110.jsonl $KB --ci 5000 --ci-ref ours --same-space --symbols dataset/hgnc_symbols_scan.txt
+# the whole list of new genes by depth, with the control without reading
+python replay_answer_step.py --results $N/disc.jsonl --kb-clinvar $D/clinicalVariants.tsv --kb-rel $D/relationships.tsv --fetch --judged trace --k 1000 --out $N/disc_plain_all.jsonl
+python eval_full_list.py --run $N/disc.jsonl --all $N/disc_plain_all.jsonl $KB --same-space --paperqa ret_known_k110=$N/paperqa_ret_disc_known_k110.jsonl \
+    --mention read=$E/v9_wide_2016_disc_eq retrieved=$E/v9_wide_2016_disc_ret --dump $N/full_list.jsonl > $N/full_list.md
+# two readers and levels of agreement
+python combine_readers.py --ours results/holdout/v7_2016/disc.jsonl --second results/holdout/v7_2016/paperqa_eq_disc_date.jsonl --out results/holdout/v8_agree_2016/tiered.jsonl
 ```
 
 ## Files in a run folder

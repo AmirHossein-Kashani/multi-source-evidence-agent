@@ -335,6 +335,8 @@ case "$STAGE" in
                      # gene-anchored search (0 = all). H2_TITLE_ONLY=1: a publication without
                      # an abstract is read from its title. H2_FINDING_KIND=1: a gene result
                      # with a variant is germline evidence whatever the kind of the publication.
+                     # H2_LANE_WIDE=N: the lane takes every hit of its queries (up to N,
+                     # stable sort) and orders them locally by a word score (lane_rank.py).
                      ( phase13_env; common
                        export AMG_DIGEST_MAX_PAPERS="${H2_READ:-36}"
                        export AMG_DISCOVERY_LANE="${H2_LANE:-AB}" AMG_DISCOVERY_N="${H2_LANE_N:-30}"
@@ -345,6 +347,7 @@ case "$STAGE" in
                        [ "${H2_LANE_READ:-0}" = "0" ] || export AMG_DISCOVERY_READ_MAX="$H2_LANE_READ"
                        [ "${H2_TITLE_ONLY:-0}" != "1" ] || export AMG_DIGEST_TITLE_ONLY=1
                        [ "${H2_FINDING_KIND:-0}" != "1" ] || export AMG_FINDING_KIND=1
+                       [ "${H2_LANE_WIDE:-0}" = "0" ] || export AMG_DISCOVERY_WIDE="$H2_LANE_WIDE"
                        run_cond disc "$k" ) ;;
         *) echo "unknown condition $1" ;;
       esac

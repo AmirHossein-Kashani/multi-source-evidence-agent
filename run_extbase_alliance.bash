@@ -149,17 +149,32 @@ case "$STAGE" in
     source $EXT/venv-paperqa/bin/activate
     export PAPERQA_AGENT=fake PAPERQA_TAG=equal
     for spec in ${EQ_RUNS:-v2_test:single:eq v2_test:single:ret v2_test:iter:eq v2_test:iter:ret v2_dev:single:eq v2_dev:single:ret v2_dev:iter:eq v2_dev:iter:ret}; do
-      IFS=: read -r RUN SETUP SCOPE VARIANT <<< "$spec"
+      IFS=: read -r RUN SETUP SCOPE VARIANT BUDGET <<< "$spec"
       # EQ_QUESTIONS=<file in the run folder> EQ_SUFFIX=<tag>: another wording of the questions on
       # the same corpora (plan 13.5: the date of the tables in the question), results in
       # paperqa_<scope>_<setup><tag>.jsonl. A fourth field `date` in a triple does the same for
       # that entry only (questions_date.jsonl, tag _date), so one job holds both wordings.
       QFILE="${EQ_QUESTIONS:-questions.jsonl}"; QTAG="${EQ_SUFFIX:-}"
       [ "${VARIANT:-}" != "date" ] || { QFILE=questions_date.jsonl; QTAG=_date; }
+      # Fourth field `known`: the date sentence and the genes of the old tables for the drug
+      # (questions_known.jsonl of extbase/make_date_questions.py --known, tag _known).
+      [ "${VARIANT:-}" != "known" ] || { QFILE=questions_known.jsonl; QTAG=_known; }
+      # Fifth field <K>x<S>: reading budget of this entry (docs/EXPERIMENT_LOG.md step 12):
+      # K text chunks get a summary call and the answer may use S of them (defaults 10 and 5);
+      # every publication of the question's index can enter, the answer may be longer, one
+      # question may take an hour. Tag _k<K>: v9_wide_2016:disc:ret:date:110x36 ->
+      # paperqa_ret_disc_date_k110.jsonl. The settings of an entry do not pass to the next one.
+      unset PAPERQA_EVIDENCE_K PAPERQA_MAX_SOURCES PAPERQA_SEARCH_COUNT PAPERQA_ANSWER_LENGTH PAPERQA_CONCURRENCY PAPERQA_TIMEOUT
+      if [ -n "${BUDGET:-}" ]; then
+        export PAPERQA_EVIDENCE_K="${BUDGET%x*}" PAPERQA_MAX_SOURCES="${BUDGET#*x}" PAPERQA_SEARCH_COUNT=100 \
+               PAPERQA_ANSWER_LENGTH="about 400 words, but can be longer" PAPERQA_TIMEOUT=3600 \
+               PAPERQA_CONCURRENCY="${OLLAMA_NUM_PARALLEL:-4}"
+        QTAG="${QTAG}_k${PAPERQA_EVIDENCE_K}"
+      fi
       ROOT="$EXT/holdout_equal/${RUN}_${SETUP}_${SCOPE}"; HO="results/holdout/$RUN"; NAME="paperqa_${SCOPE}_${SETUP}${QTAG}"
       [ -s "$ROOT/equal_corpus.json" ] || { echo "ERROR: no corpus for $spec (extbase/build_equal_corpus.py)"; continue; }
       { echo "# condition=$NAME corpus=$ROOT (per question: the publications that $HO/$SETUP.jsonl $( [ "$SCOPE" = eq ] && echo digested || echo retrieved ))"
-        echo "# paper-qa $(pip show paper-qa 2>/dev/null | awk '/^Version/{print $2}'), agent=fake (search -> gather evidence -> answer), evidence_k=10, answer_max_sources=5, search_count=12, temperature 0, num_ctx 16384, embedding nomic-embed-text"
+        echo "# paper-qa $(pip show paper-qa 2>/dev/null | awk '/^Version/{print $2}'), agent=fake (search -> gather evidence -> answer), evidence_k=${PAPERQA_EVIDENCE_K:-10}, answer_max_sources=${PAPERQA_MAX_SOURCES:-5}, search_count=${PAPERQA_SEARCH_COUNT:-12}, answer_length=${PAPERQA_ANSWER_LENGTH:-about 200 words, but can be longer (the default of PaperQA2)}, temperature 0, num_ctx 16384, embedding nomic-embed-text"
         echo "# questions=$HO/$QFILE"
         env | grep -E '^(PAPERQA_|OLLAMA_NUM_PARALLEL|OLLAMA_CONTEXT_LENGTH|LLM_MODEL|EXT_STAGE|EQ_RUNS|EQ_QUESTIONS|EQ_SUFFIX)' | sort
       } > "$HO/$NAME.settings.env"

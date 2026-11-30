@@ -13,6 +13,16 @@ temperature 0, and the evidence/answer-source counts, which are stated in the ou
 --per-question-root <root> replaces --corpus: question <id> is answered from its own index over
 <root>/q<id>/ (manifest <root>/manifest_q<id>.csv; extbase/build_equal_corpus.py writes both).
 That is the "reading at equal publications" comparison of docs/HOLDOUT_PLAN.md 10.3.
+
+Reading budget (docs/EXPERIMENT_LOG.md step 12; every default is the value of all earlier runs):
+  PAPERQA_EVIDENCE_K     text chunks that get a summary call (10; one chunk = 5,000 characters)
+  PAPERQA_MAX_SOURCES    summaries that the answer may use (5)
+  PAPERQA_SEARCH_COUNT   publications that one local search may add (12; three searches a question)
+  PAPERQA_ANSWER_LENGTH  length sentence of the answer prompt (PaperQA2's own: about 200 words)
+  PAPERQA_CONCURRENCY    parallel model calls (PaperQA2's own: 4)
+  PAPERQA_TIMEOUT        seconds for one question (PaperQA2's own: 500; after it the answer is
+                         made from what is there and the row says agent_status=truncated)
+  PAPERQA_NUM_CTX        context length of a model call (16384)
 """
 import argparse
 import json
@@ -48,9 +58,18 @@ def make_settings(corpus: str, index_name: str, manifest: str | None = None):
     model = "ollama_chat/" + os.environ.get("LLM_MODEL", "qwen2.5:14b")
     llm_cfg = {"model_list": [{"model_name": model,
                                "litellm_params": {"model": model, "api_base": host,
-                                                  "temperature": 0, "num_ctx": 16384}}]}
+                                                  "temperature": 0,
+                                                  "num_ctx": int(os.environ.get("PAPERQA_NUM_CTX", "16384"))}}]}
     emb_cfg = {"model_list": [{"model_name": "ollama/nomic-embed-text",
                                "litellm_params": {"model": "ollama/nomic-embed-text", "api_base": host}}]}
+    answer_kw = {"evidence_k": int(os.environ.get("PAPERQA_EVIDENCE_K", "10")),
+                 "answer_max_sources": int(os.environ.get("PAPERQA_MAX_SOURCES", "5")),
+                 "evidence_summary_length": "about 150 words"}
+    if os.environ.get("PAPERQA_ANSWER_LENGTH"):
+        answer_kw["answer_length"] = os.environ["PAPERQA_ANSWER_LENGTH"]
+    if os.environ.get("PAPERQA_CONCURRENCY"):
+        answer_kw["max_concurrent_requests"] = int(os.environ["PAPERQA_CONCURRENCY"])
+    agent_kw = {"timeout": float(os.environ["PAPERQA_TIMEOUT"])} if os.environ.get("PAPERQA_TIMEOUT") else {}
     return Settings(
         llm=model, llm_config=llm_cfg,
         summary_llm=model, summary_llm_config=llm_cfg,
@@ -59,7 +78,7 @@ def make_settings(corpus: str, index_name: str, manifest: str | None = None):
         paper_directory=corpus,
         index_directory=os.path.join(os.path.dirname(corpus.rstrip("/")), "paperqa_index"),
         parsing=ParsingSettings(use_doc_details=False),      # no Crossref/S2 calls per file
-        answer=AnswerSettings(evidence_k=10, answer_max_sources=5, evidence_summary_length="about 150 words"),
+        answer=AnswerSettings(**answer_kw),
         agent=AgentSettings(agent_llm=model, agent_llm_config=llm_cfg,
                             index=IndexSettings(name=index_name, paper_directory=corpus,
                                                 index_directory=os.path.join(os.path.dirname(corpus.rstrip("/")), "paperqa_index"),
@@ -76,7 +95,8 @@ def make_settings(corpus: str, index_name: str, manifest: str | None = None):
                             # The index is built once per job by build_index(); ask() must not re-sync it
                             # for every question (rebuild_index defaults to True).
                             rebuild_index=False,
-                            search_count=12),
+                            search_count=int(os.environ.get("PAPERQA_SEARCH_COUNT", "12")),
+                            **agent_kw),
     )
 
 
@@ -195,9 +215,10 @@ def main():
         sess = getattr(resp, "session", resp)
         answer = getattr(sess, "answer", "") or getattr(sess, "formatted_answer", "") or str(sess)
         ctxs = getattr(sess, "contexts", []) or []
+        keep = max(10, int(os.environ.get("PAPERQA_EVIDENCE_K", "10")))
         refs = [{"ref": getattr(getattr(c, "text", None), "name", ""), "score": getattr(c, "score", None)}
-                for c in ctxs[:10]]
-        return answer, refs
+                for c in ctxs[:keep]]
+        return answer, refs, {"contexts": len(ctxs), "agent_status": str(getattr(resp, "status", "") or "")}
 
     with open(args.out, "a", encoding="utf-8") as f:
         for n, it in enumerate(todo, 1):
@@ -211,7 +232,8 @@ def main():
                     st, idx = settings_for(it)
                     if idx:
                         rec["index"] = idx
-                    cited, rec["references"] = run(it["question"], agent_type, st)
+                    cited, rec["references"], info = run(it["question"], agent_type, st)
+                    rec.update(info)
                     rec["generated_answer"], rec["generated_answer_cited"] = strip_citations(cited), cited
                     rec["agent_type"] = agent_type
                     rec.pop("error", None)

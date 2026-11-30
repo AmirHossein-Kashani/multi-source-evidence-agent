@@ -231,11 +231,32 @@ assert rec79["genes_supported"] == ["HLA-DRB1"], rec79["genes_supported"]
 s7.pubmed._article_cache["78"] = {"pmid": "78", "title": "[Digoxin].", "abstract": "", "pub_types": ["Review"]}
 assert s7._digest_prepare(Q, {"pmid": "78", "title": "[Digoxin].", "ref": "PMID:78"}) is None      # a title of fewer than four words says nothing
 s7.digest_title_only = False
+# AMG_DISCOVERY_WIDE: every hit of the lane queries, a local order by word score, no judge call
+import lane_rank
+assert lane_rank.word_score("aspirin", "peptic ulcer disease", "EYA1 polymorphism rs123 and peptic ulcer in aspirin users",
+                            "Odds ratio 2.1 (95% CI 1.2-3.5) for aspirin ulcer.") == 6
+assert lane_rank.word_score("aspirin", "peptic ulcer disease", "EYA1 rs123 and peptic ulcer in aspirin users",
+                            "Odds ratio 2.1 (95% CI 1.2-3.5) for aspirin ulcer.") == 5     # no genetics word in the title
+assert lane_rank.word_score("aspirin", "peptic ulcer disease", "A review of statins", "No drug here.") == 0
+s7.discovery_wide, s7.evidence_log, s7.combo_stats = 100, [], []
+wide = {"21": ("A review of analgesics", "Nothing specific."),
+        "22": ("CYP2C9 genotype and peptic ulcer bleeding in aspirin users", "Aspirin users with CYP2C9*3 had more ulcer bleeding (odds ratio 2.0, p < 0.01)."),
+        "23": ("Aspirin pharmacogenetics", "Genetic variants and aspirin safety; peptic ulcer was not studied in detail."),
+        "24": ("Aspirin toxicity and polymorphisms of UGT1A6", "Ulcer disease was more frequent in carriers of rs2070959 (p = 0.03).")}
+s7.pubmed.search_after_ids = lambda term, n, sort="pub_date": (["21", "22"] if "peptic ulcer disease" in term else ["22", "23", "24"])
+s7.pubmed.fetch_many = lambda ids, chunk=150: [{"source": "PubMed", "ref": f"PMID:{i}", "pmid": i, "title": wide[i][0], "abstract": wide[i][1], "text": wide[i][0]} for i in ids]
+s7.llm = FakeLLM("should not be called")
+s7._discovery_search(Q)
+log_w = [(e["ref"], e["via"], e["qrank"]) for e in s7.evidence_log]
+assert log_w == [("PMID:22", "discovery:A", 0), ("PMID:24", "discovery:B", 1), ("PMID:23", "discovery:B", 2)], log_w   # N = 3: the review of lane A is out
+assert s7.llm.prompts == [] and s7.discovery_stats["A"] == 2 and s7.discovery_stats["B"] == 2 and s7.discovery_stats["B_kept"] == 2
+assert s7.discovery_stats["scores"] == [6, 5, 3], s7.discovery_stats["scores"]
+s7.discovery_wide = 0
 for k_ in ("AMG_DISCOVERY_LANE", "AMG_DISCOVERY_N", "AMG_PUBMED_AFTER"):
     os.environ.pop(k_)
 s8 = system("")
 assert s8.discovery_lane == "" and s8.candidate_after == "" and not s8.candidate_main        # defaults: off
-assert s8.candidate_lead == 0 and s8.discovery_read_max == 0 and not s8.digest_title_only
+assert s8.candidate_lead == 0 and s8.discovery_read_max == 0 and not s8.digest_title_only and s8.discovery_wide == 0
 import xml.etree.ElementTree as ET
 art = ET.fromstring("<PubmedArticle><MedlineCitation><Article><Journal><JournalIssue><PubDate><Year>2023</Year><Month>Feb</Month></PubDate></JournalIssue></Journal><ArticleDate><Year>2022</Year><Month>11</Month><Day>30</Day></ArticleDate></Article></MedlineCitation><PubmedData><History><PubMedPubDate PubStatus='entrez'><Year>2022</Year><Month>12</Month><Day>2</Day></PubMedPubDate></History></PubmedData></PubmedArticle>")
 assert amg.PubMedSearcher._first_public_date(art) == "2022-11-30"
