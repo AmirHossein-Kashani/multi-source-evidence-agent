@@ -165,9 +165,8 @@ and step 12 of the log, and copy the folders. If they are not wanted, cancel the
 
 - Branch `main` of `/scratch/kashi77/AMG-RAG-copy2`. Remote `origin` is the GitHub repository
   of the project; `upstream` is the original AMG-RAG repository.
-- The hold-out work is committed locally. **Nothing of it is pushed**: `main` is ahead of
-  `origin/main` by `d929505` (2026-11-27), the seven commits after it and the commit that adds
-  this file. `git push origin main` sends them.
+- The hold-out work is committed and pushed: `main` was pushed to `origin` on 2026-11-29
+  (commits `d929505` to `5e749e6`, then this note). A clone of `origin` holds the whole record.
 - Not in git by design (`.gitignore`): result rows `results/holdout/**/*.jsonl`, the cut tables
   of the slices, the full-text cache, job logs, the virtual environment, the model store,
   `.env`.
