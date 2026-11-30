@@ -28,9 +28,10 @@ dataset/ADR_DataSet_2019/*.tsv
 dataset/ADR_DataSet_2019_update/*.tsv
 dataset/ADR_DataSet_2022_update/*.tsv
 dataset/fulltext_cache/
-# hold-out run folders: the raw result rows are large (backup as a tar in the project space,
-# AMG-RAG_holdout_results_<date>.tar.gz); scores, settings, job lists and code states are tracked
-results/holdout/**/*.jsonl
-!results/holdout/**/questions.jsonl
+# hold-out run folders: the result rows are tracked since 2026-11-29 (the user's decision, so
+# that a clone holds every result). Not tracked: the shard files of a run
+# (<condition>.s<N>.jsonl); the joined <condition>.jsonl holds every row of them (checked for
+# all 31 shard sets on 2026-11-29).
+results/holdout/**/*.s[0-9].jsonl
 # older slice for the unseen test of plan section 13
 dataset/ADR_DataSet_2016/*.tsv
